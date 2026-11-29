@@ -173,7 +173,7 @@ runs, a day-by-day chart, the five areas this week vs last, the top 3 things you
 riskiest moment quoted, the top habits and the best moment, projects of the week, best day, and one measurable goal.
 Opens as a page in VS Code (📅) or <code>hindsight digest</code>. Offered once a week in VS Code.</p>
 <h2 id="ask-your-history">Ask your history</h2>
-<p>Dashboard → <strong>🎙 Ask your history</strong> or the Ask bar on the Insights tab (or <code>hindsight ask "..."</code>). Type, or click 🎙 and
+<p>Dashboard → the round mic button or the Ask bar on the Insights tab (or <code>hindsight ask "..."</code>). Type, or click the mic and
 speak: your words appear in the box <strong>while you talk</strong> (Gradium streaming speech-to-text, relayed by <code>hindsight serve</code>
 so the key never reaches the browser); a short pause or a second click asks the question. A fine-tuned <strong>Qwen3.5-0.8B</strong> on this Mac (<code>127.0.0.1:8082</code>) writes one ClickHouse query; it runs
 read-only over your history; you get a one-line answer (spoken by Gradium), a small result table and the SQL.</p>
@@ -185,8 +185,8 @@ functions, no SETTINGS); ClickHouse runs it read-only with a 200-row, 5-second c
 is refused or fails, Ask falls back to fixed template queries, then to the rule-based coach.
 Model and evaluation: <a href="model.html#ask-your-history-the-sql-model">model.md</a>.</p>
 <h2 id="insights">Insights</h2>
-<p>Dashboard → <strong>Insights</strong>, powered by an embedded ClickHouse (chDB): recurring mistakes, best weekday, day score by
-week, testing habit by month, project leaderboard, each card with its SQL. From the terminal:</p>
+<p>Dashboard → <strong>Insights</strong>, powered by an embedded ClickHouse (chDB): Ask your history, the five areas with weekly mini
+charts, recurring mistakes, days with tests by month, and a projects table, each with its SQL. From the terminal:</p>
 <pre><code class="language-bash">hindsight sql &quot;SELECT kind, count() AS times FROM findings WHERE positive = 0 GROUP BY kind ORDER BY times DESC LIMIT 5&quot;
 </code></pre>
 <h2 id="2-step-lock">2-step lock</h2>

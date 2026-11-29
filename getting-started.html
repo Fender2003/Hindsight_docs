@@ -71,8 +71,9 @@ scripts/install_tuned.sh --release sql-0.8b         # Ask your history SQL model
 <h2 id="4-open-the-dashboard">4. Open the dashboard</h2>
 <pre><code class="language-bash">.venv/bin/hindsight serve      # http://127.0.0.1:8765 (also starts the SQL model on :8082)
 </code></pre>
-<p>Use <strong>☰ Choose projects</strong> to pick which projects you see. Tabs: <em>Projects</em>, <em>Trends</em> (with the weekly report),
-<em>Insights</em> (ClickHouse), <em>Base vs fine-tuned</em>. The <strong>🎙 Ask your history</strong> button answers questions about your days.</p>
+<p>Log in if the 2-step lock is on. The left sidebar has <em>Overview</em> (pick a project in the dropdown; <strong>Choose projects</strong>
+sets which ones are listed), <em>Insights</em> (Ask your history + ClickHouse) and <em>Model evals</em>. The round mic button answers
+questions about your days; the Hindsight logo opens the landing page.</p>
 <h2 id="5-install-the-vs-code-extension">5. Install the VS Code extension</h2>
 <pre><code class="language-bash">code --install-extension vscode-extension/hindsight-review-0.9.0.vsix
 </code></pre>
