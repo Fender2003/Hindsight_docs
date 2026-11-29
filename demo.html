@@ -35,25 +35,205 @@ blockquote { margin: 16px 0; padding: 10px 16px; background: var(--soft); border
 </style></head><body>
 <aside class="side"><a class="brand" href="index.html"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--accent)"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>Hindsight</a>
 <nav><a href="index.html" class="">Overview</a><a href="getting-started.html" class="">Getting started</a><a href="features.html" class="">Features</a><a href="mcp-and-skills.html" class="">MCP server &amp; skills</a><a href="architecture.html" class="">Architecture</a><a href="internals.html" class="">Engineering deep dive</a><a href="model.html" class="">Model &amp; evaluation</a><a href="integrations.html" class="">Integrations</a><a href="cli.html" class="">CLI reference</a><a href="api.html" class="">HTTP API</a><a href="configuration.html" class="">Configuration</a><a href="security.html" class="">Security &amp; privacy</a><a href="faq.html" class="">FAQ</a><a href="runs.html" class="">Training runs</a><a href="demo.html" class="on">Demo script</a><div class="ext"><a href="landing/">The story (animated) ↗</a><a href="https://github.com/Fender2003/BigBerlinHack">GitHub repository ↗</a></div></nav></aside>
-<main><article><h1 id="2-minute-demo">2-minute demo</h1>
+<main><article><h1 id="demo-script-205">Demo script (~2:05)</h1>
+<p>About 300 spoken words at a relaxed pace. <strong>Bold</strong> = what to say, <em>italic</em> = what to do on screen.</p>
+<h2 id="before-you-hit-record">Before you hit record</h2>
+<ul>
+<li>[ ] Wi-Fi <strong>on</strong> (voice and the login need it); Vonage login done; dashboard open on <strong>Overview</strong>, project
+      <strong>BigBerlinHack</strong>, sidebar open, light or dark theme, browser zoom so the score + "Why this score" fit on screen.</li>
+<li>[ ] Reviewer on <strong>2B</strong> (faster on camera; ~20 s): VS Code panel toggle, or <code>hindsight model 2b</code>.</li>
+<li>[ ] A terminal with <code>scripts/watch_local.sh</code> running, sized to sit next to VS Code.</li>
+<li>[ ] VS Code open on this repo with the Hindsight panel visible.</li>
+<li>[ ] A fresh Claude Code session in this repo (so it has the Hindsight MCP server + skills).</li>
+<li>[ ] A fake key ready to paste, e.g. <code>API_KEY=sk-live-1234567890abcdef1234</code>.</li>
+<li>[ ] Do not show real keys, the <code>.env</code> file, or your phone number.</li>
+<li>Speed up the ~20 s model wait in editing (2-4x), keep the terminal lines visible.</li>
+</ul>
+<h2 id="voice-lines-for-the-edited-clips-scriptsedit_demopy">Voice lines for the edited clips (<code>scripts/edit_demo.py</code>)</h2>
+<p>Each line fits its clip at a normal pace (~2.6 words per second). Record one file per line into <code>demo/voice/</code>.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Clip</th>
+<th>Say</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01-problem.m4a</code></td>
+<td>18 s (your face)</td>
+<td>"This year, companies like Uber reportedly burned through their AI budget in the first quarters. I think it's irresponsible token use: vague 'fix it' loops, 4,000-line edits nobody reviews, sloppy prompts. Every token spent on slop is wasted."</td>
+</tr>
+<tr>
+<td><code>02-idea.m4a</code></td>
+<td>14 s (login → score)</td>
+<td>"The fix isn't fewer agents, it's better habits. So we built Hindsight. It's private: the dashboard even sits behind a password and a Vonage SMS code."</td>
+</tr>
+<tr>
+<td><code>03-what.m4a</code></td>
+<td>16 s (why · calendar · day report)</td>
+<td>"It reads every conversation with Claude Code and Codex, on your laptop: 22 rule checks, plus a fine-tuned model judging 22 principles with your own quotes. All of it rolls up into five scores, and tells you why."</td>
+</tr>
+<tr>
+<td><code>04-models.m4a</code></td>
+<td>15 s (model evals)</td>
+<td>"We fine-tuned that judge with distil labs: DeepSeek wrote the answer key, GLM generated 1,500 examples, and we trained Qwen 3.5 at 4B and 2B. distil's judge: 3.6% to 71%, beating the cloud teacher."</td>
+</tr>
+<tr>
+<td><code>05-local.m4a</code></td>
+<td>20 s (nudge · reviewer · score)</td>
+<td>"Everything runs on 127.0.0.1. While I work, it nudges me: I pasted an API key, and it caught it. Then it reviews my day with the local model, no cloud, and my score updates."</td>
+</tr>
+<tr>
+<td><code>06-ask.m4a</code></td>
+<td>16 s (Ask)</td>
+<td>"A second model, just 0.8B, turns questions into SQL for ClickHouse, embedded on my laptop, with Gradium's real-time voice. It went from 3% to 83% correct."</td>
+</tr>
+<tr>
+<td><code>07-agent.m4a</code></td>
+<td>23 s (MCP · rules · Aikido)</td>
+<td>"It also lives inside your agent, as an MCP server and skills: before Claude says done, it runs a Hindsight check, sees no tests ran, and runs them itself. Recurring mistakes become rules in CLAUDE.md, and Aikido helped us find and fix every security issue."</td>
+</tr>
+<tr>
+<td><code>08-close.m4a</code></td>
+<td>8 s (landing)</td>
+<td>"Hindsight: better habits, fewer wasted tokens, and it never leaves your laptop."</td>
+</tr>
+</tbody>
+</table>
+<p>Replace <code>demo/clips/01-problem.mp4</code> with your face-cam clip (any size; same name, <code>.mp4</code> or <code>.mov</code>), then
+<code>.venv/bin/python scripts/demo_video.py build</code>.</p>
+<h2 id="recording-in-pieces-video-first-voice-after">Recording in pieces (video first, voice after)</h2>
+<p>Record <strong>silent</strong> clips, one per scene, then the voice lines while watching each clip, then join them:</p>
+<table>
+<thead>
+<tr>
+<th>Clip file (<code>demo/clips/</code>)</th>
+<th>Target</th>
+<th>Voice file (<code>demo/voice/</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01-problem.mov</code></td>
+<td>~22 s</td>
+<td><code>01-problem.m4a</code></td>
+</tr>
+<tr>
+<td><code>02-idea.mov</code></td>
+<td>~13 s</td>
+<td><code>02-idea.m4a</code></td>
+</tr>
+<tr>
+<td><code>03-what.mov</code></td>
+<td>~20 s</td>
+<td><code>03-what.m4a</code></td>
+</tr>
+<tr>
+<td><code>04-models.mov</code></td>
+<td>~18 s</td>
+<td><code>04-models.m4a</code></td>
+</tr>
+<tr>
+<td><code>05-offline.mov</code></td>
+<td>~17 s (speed up the model wait)</td>
+<td><code>05-offline.m4a</code></td>
+</tr>
+<tr>
+<td><code>06-ask.mov</code></td>
+<td>~17 s</td>
+<td><code>06-ask.m4a</code></td>
+</tr>
+<tr>
+<td><code>07-agent.mov</code></td>
+<td>~13 s</td>
+<td><code>07-agent.m4a</code></td>
+</tr>
+<tr>
+<td><code>08-close.mov</code></td>
+<td>~5 s</td>
+<td><code>08-close.m4a</code></td>
+</tr>
+</tbody>
+</table>
 <ol>
-<li><strong>Problem (15 s).</strong> Everyone codes with agents now; nobody reviews <em>how</em> they work with them. Your prompts and code
-   can't leave the laptop. Hindsight reviews your own Claude Code / Codex sessions, offline.</li>
-<li><strong>Live, Wi-Fi off (40 s).</strong> Keep a terminal with <code>scripts/watch_local.sh</code> visible (Wi-Fi state, servers on
-   127.0.0.1 only, every model call as it happens). Turn Wi-Fi off. In VS Code, the Hindsight panel: today's score, the five areas with the
-   principle and the verbatim quote behind each. Click ✨ (review now): the fine-tuned 4B on the Mac reviews today.
-   Panel toggle 4B → 2B (the lite model). Paste a fake <code>API_KEY=</code> into the agent and show the live nudge fire.</li>
-<li><strong>The numbers (30 s).</strong> Dashboard → <em>Base vs fine-tuned</em>: distil labs judge 4B 3.6% -&gt; 71.4%, above its own GLM-5.3
-   cloud teacher (51.8%); 2B 0% -&gt; 50%. Our code-only check: 87% useful scores (teacher 89%), 99% within one point,
-   quotes verbatim.</li>
-<li><strong>What it does with that (25 s).</strong> Agent rules: one click writes "run <code>pytest -q</code> before saying done" into
-   CLAUDE.md. Weekly report. Ask out loud (Gradium + ClickHouse): "Is my security getting better?" -&gt; spoken answer.</li>
-<li><strong>Trust (10 s).</strong> Dashboard behind Vonage 2FA; Aikido findings fixed; nothing leaves the machine except opt-in
-   voice/SMS.</li>
+<li>Record each clip (OpenScreen, or the built-in recorder: <strong>Cmd+Shift+5</strong> → <em>Record Selected Portion</em>). Mic off.
+   In scene 6 you speak to the app: keep the mic off and just show the words appearing; say the line later.</li>
+<li><code>.venv/bin/python scripts/demo_video.py times</code> shows each clip's length = how long each voice line may be.</li>
+<li>Record each voice line while the clip plays (QuickTime → <em>New Audio Recording</em>, or Voice Memos), save as above.
+   One file per line makes retakes easy.</li>
+<li><code>.venv/bin/python scripts/demo_video.py build</code> → <code>demo/hindsight-demo.mp4</code> (1920x1080, 30 fps, levelled audio).
+   Voice longer than its clip holds the last frame; add <code>--fit</code> to speed a clip up or slow it down (max 2x) to match
+   its line instead. Check the printed total is about 2:05.</li>
 </ol>
-<p>Backup talking points (Q&amp;A): worked: hackathon playbook settings (validator + mutators, 32 parallel requests), the
-principle-based rubric, a 4B fitting on an 8 GB Mac via a LoRA adapter on the 4-bit base. Didn't: GLM-5.3 generation
-at 4 parallel requests (12 h for 2.5k rows), cancelled; the first 4B run hit CUDA OOM and was retried with a smaller
-batch.</p>
+<h2 id="script">Script</h2>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Say</th>
+<th>Do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>0:00–0:22</strong> Problem</td>
+<td><strong>"This year a lot of companies blew their whole AI budget in the first or second quarter, Uber being one of the reported ones. I think the reason is simple: irresponsible token use. Vague 'fix it' loops, 4,000-line edits nobody reviews, sloppy prompts. Every token spent on slop is wasted time and money."</strong></td>
+<td>Talking head, or the dashboard Overview in the background. (Only say "Uber" if you have a source you can point to; otherwise say "big tech companies".)</td>
+</tr>
+<tr>
+<td><strong>0:22–0:35</strong> Idea</td>
+<td><strong>"The fix isn't fewer agents, it's better habits: the basics of software and prompt engineering, done every time. But habits need feedback. So we built Hindsight."</strong></td>
+<td>Dashboard <strong>Overview</strong>: point at the <strong>project score</strong> ring.</td>
+</tr>
+<tr>
+<td><strong>0:35–0:55</strong> What it does</td>
+<td><strong>"Hindsight reads every conversation you have with Claude Code and Codex, right on your laptop. Each day goes through 22 rule-based checks: test runs and exit codes, pasted secrets, risky commands, edit sizes, vague or repeated prompts. Then a fine-tuned model judges it against 22 engineering principles, quoting your own words, and code rejects any score without real evidence. All of that rolls up into five scores, and tells you why: here, huge edits and no tests are holding me back."</strong></td>
+<td>Overview: hover the radar (5 areas), then the <strong>Why this score</strong> card (red "Holding it back", green "Going well"). Optional: open a <strong>day report</strong> for a second to show a principle + quote.</td>
+</tr>
+<tr>
+<td><strong>0:55–1:13</strong> Models</td>
+<td><strong>"We fine-tuned that judge with distil labs: DeepSeek wrote the answer key, GLM-5.3 generated about 1,500 training examples, and we trained Qwen 3.5 at 4B and 2B. On held-out days, distil's judge went from 3.6% to 71%, beating the cloud teacher itself."</strong></td>
+<td>Sidebar → <strong>Model evals</strong>: the two distil tiles (3.6% → 71.4%, 0% → 50%), then the bar chart.</td>
+</tr>
+<tr>
+<td><strong>1:13–1:30</strong> Live, offline</td>
+<td><strong>"Watch: Wi-Fi off. I'll review today in VS Code. Every call goes to a model on 127.0.0.1, nothing leaves the machine. And while I work, it nudges me: I just pasted an API key, and it caught it."</strong></td>
+<td>Turn <strong>Wi-Fi off</strong> (menu bar). Terminal shows listeners on 127.0.0.1. VS Code → <strong>✨ Review today</strong>; <code>[Reviewer]</code> lines appear. Paste the fake key into Claude Code → the <strong>No secrets</strong> nudge pops up. Turn Wi-Fi back on.</td>
+</tr>
+<tr>
+<td><strong>1:30–1:47</strong> Side model</td>
+<td><strong>"There's a second fine-tuned model, just 0.8B, that turns questions into SQL for ClickHouse, embedded on my laptop. I can just ask."</strong> <em>(speak:)</em> <strong>"Which project did I break the most commands in?"</strong> <strong>"Gradium's real-time voice transcribes me as I talk and reads the answer back. That model went from 3% to 83% correct."</strong></td>
+<td><strong>Insights</strong> → click the mic, speak; words appear as you talk; answer + small table; the <strong>🧠 SQL model</strong> badge; open <strong>SQL</strong> for a second.</td>
+</tr>
+<tr>
+<td><strong>1:47–2:00</strong> Everywhere else</td>
+<td><strong>"It also lives inside your agent: an MCP server and skills, so before Claude says 'done', it checks my habits and runs the tests itself. Recurring mistakes become rules in CLAUDE.md, the dashboard is locked with Vonage 2FA, and Aikido keeps the repo at zero issues."</strong></td>
+<td>Claude Code: type <em>"wrap up"</em> → <code>hindsight_check</code> result; then quick cuts: <strong>Agent rules</strong> card, the login page (no number visible), Aikido "0 issues".</td>
+</tr>
+<tr>
+<td><strong>2:00–2:05</strong> Close</td>
+<td><strong>"Hindsight: better habits, fewer wasted tokens, and it never leaves your laptop."</strong></td>
+<td>Click the <strong>Hindsight logo</strong> → the landing page with Kevin the potato on screen.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="if-something-goes-wrong-on-camera">If something goes wrong on camera</h2>
+<ul>
+<li>Review is slow: cut to the result, or show <code>hindsight_today</code> in Claude Code instead.</li>
+<li>Voice fails: type the question (Ask works offline), say "or just type it".</li>
+<li>A nudge doesn't fire: paste the key into a new prompt; the secret rule fires on the prompt text.</li>
+</ul>
+<h2 id="qa-backup">Q&amp;A backup</h2>
+<ul>
+<li><strong>Why small models?</strong> Reviews contain proprietary code; a 2-4B model on the laptop keeps it private and costs nothing per call.</li>
+<li><strong>Is it just an LLM wrapper?</strong> No: 22 deterministic rule checks (exit codes, test runs, secrets, risky commands, edit
+  sizes, prompt patterns; 3 more from the editor) decide what can be scored and are facts the model must not
+  contradict; a fine-tuned local model judges 22 named principles; a contract check drops any score whose quote is not
+  verbatim in the session. Details: docs/internals.md.</li>
+<li><strong>How is it measured?</strong> 56 held-out days; distil's LLM judge (all-or-nothing per day) plus our code check (grounded quote, within 1 point): fine-tuned 4B 87% vs teacher 89%.</li>
+<li><strong>What didn't work?</strong> GLM generation at 4 parallel requests (12 h, cancelled); the first 4B run hit CUDA OOM, retried with a smaller batch; the SQL model can't do joins (falls back to fixed queries).</li>
+</ul>
 <div class="foot">Hindsight · Big Berlin Hack 2026 · distil labs <i>Going Offline</i> track · <a href="https://github.com/Fender2003/BigBerlinHack">source on GitHub</a></div>
 </article></main></body></html>

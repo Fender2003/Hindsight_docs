@@ -61,11 +61,25 @@ blockquote { margin: 16px 0; padding: 10px 16px; background: var(--soft); border
 </ul>
 <h2 id="optional-online-features">Optional online features</h2>
 <p>Teacher labelling (Nebius), voice (Gradium) and the 2-step lock (Vonage) are opt-in, use keys from <code>.env</code>, and only ever receive redacted text.</p>
+<h2 id="keys-and-secrets">Keys and secrets</h2>
+<ul>
+<li>API keys live only in <code>.env</code> (git-ignored, mode 600; Hindsight warns at start-up if other users can read it).
+  <code>.env.example</code> holds names only. The dashboard and the VS Code extension never receive a key: voice runs through
+  <code>hindsight serve</code>, which adds Gradium's key server-side.</li>
+<li>Redaction (<code>hindsight/redact.py</code>) masks keys, <code>KEY=value</code> assignments, emails and the home path before any session
+  text is shown to a model or exported.</li>
+<li>Login: only SHA-256 hashes of session tokens and a scrypt password hash are stored (<code>data/sessions.json</code>,
+  <code>data/auth.json</code>, mode 600, git-ignored).</li>
+<li>Last audit (29 Nov 2026): the real values in <code>.env</code> and the login phone number appear nowhere in the git history of
+  this repo or the docs-site repo, in tracked files, in the packaged VS Code extension, in the model release or in
+  local logs; the public test days (<code>data/samples/</code>) contain no personal data; all servers listen on 127.0.0.1 only.</li>
+</ul>
 <h2 id="checks-we-run">Checks we run</h2>
 <pre><code class="language-bash">uvx semgrep scan --config p/python --config p/javascript --config p/secrets --config p/security-audit --metrics=off .
 uvx bandit -r hindsight scripts
 uvx pip-audit -r requirements.txt -r requirements-local.txt
 </code></pre>
+<p>All three report zero issues (the VS Code extension has no npm dependencies).</p>
 <h2 id="reporting">Reporting</h2>
 <p>Open a private security advisory on the GitHub repository.</p>
 <div class="foot">Hindsight · Big Berlin Hack 2026 · distil labs <i>Going Offline</i> track · <a href="https://github.com/Fender2003/BigBerlinHack">source on GitHub</a></div>
