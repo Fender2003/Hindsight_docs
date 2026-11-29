@@ -34,7 +34,7 @@ blockquote { margin: 16px 0; padding: 10px 16px; background: var(--soft); border
   main { margin-left: 0; padding: 28px 18px 64px; } h1 { font-size: 32px; } }
 </style></head><body>
 <aside class="side"><a class="brand" href="index.html"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--accent)"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>Hindsight</a>
-<nav><a href="index.html" class="">Overview</a><a href="getting-started.html" class="">Getting started</a><a href="features.html" class="on">Features</a><a href="architecture.html" class="">Architecture</a><a href="internals.html" class="">Engineering deep dive</a><a href="model.html" class="">Model &amp; evaluation</a><a href="integrations.html" class="">Integrations</a><a href="cli.html" class="">CLI reference</a><a href="api.html" class="">HTTP API</a><a href="configuration.html" class="">Configuration</a><a href="security.html" class="">Security &amp; privacy</a><a href="faq.html" class="">FAQ</a><a href="runs.html" class="">Training runs</a><a href="demo.html" class="">Demo script</a><div class="ext"><a href="https://github.com/Fender2003/BigBerlinHack">GitHub repository ↗</a></div></nav></aside>
+<nav><a href="index.html" class="">Overview</a><a href="getting-started.html" class="">Getting started</a><a href="features.html" class="on">Features</a><a href="mcp-and-skills.html" class="">MCP server &amp; skills</a><a href="architecture.html" class="">Architecture</a><a href="internals.html" class="">Engineering deep dive</a><a href="model.html" class="">Model &amp; evaluation</a><a href="integrations.html" class="">Integrations</a><a href="cli.html" class="">CLI reference</a><a href="api.html" class="">HTTP API</a><a href="configuration.html" class="">Configuration</a><a href="security.html" class="">Security &amp; privacy</a><a href="faq.html" class="">FAQ</a><a href="runs.html" class="">Training runs</a><a href="demo.html" class="">Demo script</a><div class="ext"><a href="https://github.com/Fender2003/BigBerlinHack">GitHub repository ↗</a></div></nav></aside>
 <main><article><h1 id="features">Features</h1>
 <ul>
 <li><a href="#daily-review">Daily review</a> · <a href="#how-a-day-is-judged">How a day is judged</a></li>
@@ -141,12 +141,18 @@ word for word are dropped.</p>
 <p>Left sidebar (collapses to icons), with links to these docs and the GitHub repository:</p>
 <ul>
 <li><strong>Overview</strong>: pick a project; its score, <em>Why this score</em> (top mistakes and good habits from the rule findings, plus
-  one tip), score over time, skills radar, day reports (open in a side drawer, ← → keys), agent rules.</li>
+  one tip), score over time, skills radar, a <strong>performance calendar</strong> (one square per day for the last 26 weeks, green
+  for day scores ≥ 50, red below, colour strength = distance from 50; click a square to open that day), day reports (open in a side drawer, ← → keys), agent rules.</li>
 <li><strong>Insights</strong>: <em>Ask your history</em> (typed or spoken), each area's average and direction, the per-area chart, recurring
   mistakes, days with tests, projects. ClickHouse queries, each with its SQL.</li>
 <li><strong>Model evals</strong>: base vs fine-tuned (distil labs judge and our offline check); the SQL model in its own section.</li>
 <li><strong>Theme</strong>: Auto / Light / Dark.</li>
 </ul>
+<h2 id="in-your-coding-agent-mcp-skills">In your coding agent (MCP &amp; skills)</h2>
+<p><code>hindsight mcp</code> is an MCP server for Claude Code, Codex, Cursor and other agents: <code>hindsight_check</code> (today's habits so
+far, instant), <code>hindsight_today</code>, <code>hindsight_review</code>, <code>hindsight_ask</code>, <code>hindsight_rules</code>, <code>hindsight_principles</code>.
+Six skills in <code>skills/</code> tell the agent when to use them (check before finishing, review, ask, rules) and two encode the
+habits themselves (<em>small-steps</em>, <em>debug-with-evidence</em>). Setup and details: <a href="mcp-and-skills.html">mcp-and-skills.md</a>.</p>
 <h2 id="agent-rules">Agent rules</h2>
 <p>Hindsight turns your recurring mistakes in a project into short working agreements for the agent and, on your
 confirmation, writes them into that project's <code>CLAUDE.md</code> (Claude Code) or <code>AGENTS.md</code> (Codex), the files the agent

@@ -1,0 +1,181 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP server &amp; skills · Hindsight docs</title><meta name="description" content="Hindsight: a private, offline coach for how you work with AI coding agents.">
+<style>
+:root { --bg: #fdfaf6; --panel: #fff; --soft: #f5efe8; --ink: #2d2a27; --muted: #7a726a; --line: #efe6dc;
+  --accent: #c8784a; --accent-soft: #fbeee4; --code: #f6f0e9; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #161719; --panel: #1c1d20; --soft: #1f2023; --ink: #e6e6e8;
+  --muted: #9c9ea5; --line: #2a2b2f; --accent: #d9a27c; --accent-soft: #2e2621; --code: #222326; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+.side { position: fixed; inset: 0 auto 0 0; width: 250px; padding: 22px 14px; border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; padding: 0 8px 18px; color: var(--ink); text-decoration: none; }
+.logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); display: grid; place-items: center; }
+.side nav a { display: block; padding: 7px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
+.side nav a:hover { background: var(--soft); color: var(--ink); }
+.side nav a.on { background: var(--accent-soft); color: var(--accent); }
+.side .ext { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+main { margin-left: 250px; padding: 48px 48px 96px; }
+article { max-width: 860px; margin: 0 auto; }
+h1 { font-size: 40px; letter-spacing: -.03em; line-height: 1.1; margin: 0 0 18px; }
+h2 { font-size: 25px; letter-spacing: -.02em; margin: 44px 0 12px; padding-top: 6px; }
+h3 { font-size: 19px; margin: 30px 0 8px; }
+a { color: var(--accent); }
+p, li { color: var(--ink); }
+code { font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code); padding: 16px 18px; border-radius: 12px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 13px; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 14.5px; display: block; overflow-x: auto; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+blockquote { margin: 16px 0; padding: 10px 16px; background: var(--soft); border-radius: 10px; }
+.foot { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.menu { display: none; }
+@media (max-width: 860px) { .side { position: static; width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { margin-left: 0; padding: 28px 18px 64px; } h1 { font-size: 32px; } }
+</style></head><body>
+<aside class="side"><a class="brand" href="index.html"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--accent)"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>Hindsight</a>
+<nav><a href="index.html" class="">Overview</a><a href="getting-started.html" class="">Getting started</a><a href="features.html" class="">Features</a><a href="mcp-and-skills.html" class="on">MCP server &amp; skills</a><a href="architecture.html" class="">Architecture</a><a href="internals.html" class="">Engineering deep dive</a><a href="model.html" class="">Model &amp; evaluation</a><a href="integrations.html" class="">Integrations</a><a href="cli.html" class="">CLI reference</a><a href="api.html" class="">HTTP API</a><a href="configuration.html" class="">Configuration</a><a href="security.html" class="">Security &amp; privacy</a><a href="faq.html" class="">FAQ</a><a href="runs.html" class="">Training runs</a><a href="demo.html" class="">Demo script</a><div class="ext"><a href="https://github.com/Fender2003/BigBerlinHack">GitHub repository ↗</a></div></nav></aside>
+<main><article><h1 id="mcp-server-skills">MCP server &amp; skills</h1>
+<p>Hindsight can also live <strong>inside your coding agent</strong>. The MCP server lets Claude Code, Codex, Cursor or any MCP client
+check how you are working, ask about your history and pull agent rules, all offline on your machine. The skills teach
+the agent when to use those tools and how to work the way Hindsight rewards.</p>
+<h2 id="mcp-server">MCP server</h2>
+<p><code>hindsight mcp</code> speaks the <a href="https://modelcontextprotocol.io">Model Context Protocol</a> over <strong>stdio</strong> (newline-delimited
+JSON-RPC 2.0: <code>initialize</code>, <code>tools/list</code>, <code>tools/call</code>, <code>ping</code>). It is plain Python standard library
+(<code>hindsight/mcp_server.py</code>), needs no network, and defaults the project to the folder the agent was started in.</p>
+<h3 id="tools">Tools</h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it returns</th>
+<th>Speed</th>
+<th>Model</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hindsight_check</code></td>
+<td>today's rule findings for this project so far: <em>Fix before you finish</em> (no tests, huge edit, failed test, pasted secret, risky command, vague / repeated prompts) and <em>Good so far</em></td>
+<td>instant</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>hindsight_today</code></td>
+<td>the latest stored review: day score, the five areas with principle and quote, holding back / going well</td>
+<td>instant</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>hindsight_review</code></td>
+<td>reviews a project-day now and saves it (<code>day</code> optional, <code>YYYY-MM-DD</code>)</td>
+<td>20–40 s</td>
+<td>local reviewer (<code>:8080</code>)</td>
+</tr>
+<tr>
+<td><code>hindsight_ask</code></td>
+<td>answers a question about your history: one-line answer, table, SQL</td>
+<td>~1 s</td>
+<td>local SQL model (<code>:8082</code>), read-only</td>
+</tr>
+<tr>
+<td><code>hindsight_rules</code></td>
+<td>agent rules from the project's recurring mistakes, for <code>CLAUDE.md</code> / <code>AGENTS.md</code></td>
+<td>instant</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>hindsight_principles</code></td>
+<td>the rubric: the principles per area</td>
+<td>instant</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p>All tools take an optional <code>project</code> (default: the agent's working folder). Results are Markdown, which agents render
+inline, and end with a link to the dashboard (<code>http://127.0.0.1:8765</code>) for the full visual report. That is the UI: the
+agent shows the text, the dashboard shows the charts.</p>
+<p><code>hindsight_ask</code> uses its own ClickHouse copy (<code>~/.hindsight/mcp.chdb</code>) so it works while the dashboard is running.
+Every Ask is logged to <code>logs/ask.jsonl</code> and shows up in <code>scripts/watch_local.sh</code>.</p>
+<h3 id="install">Install</h3>
+<pre><code class="language-bash">scripts/install_mcp.sh --print    # show the exact commands / config for this checkout, change nothing
+scripts/install_mcp.sh            # register with Claude Code (user scope) and Codex
+</code></pre>
+<p>Or by hand (use the absolute path of your checkout):</p>
+<pre><code class="language-bash">claude mcp add --scope user hindsight -- /path/to/BigBerlinHack/.venv/bin/hindsight mcp
+</code></pre>
+<pre><code class="language-toml"># ~/.codex/config.toml
+[mcp_servers.hindsight]
+command = &quot;/path/to/BigBerlinHack/.venv/bin/hindsight&quot;
+args = [&quot;mcp&quot;]
+</code></pre>
+<pre><code class="language-json">{&quot;mcpServers&quot;: {&quot;hindsight&quot;: {&quot;command&quot;: &quot;/path/to/BigBerlinHack/.venv/bin/hindsight&quot;, &quot;args&quot;: [&quot;mcp&quot;]}}}
+</code></pre>
+<p>Then in Claude Code: <code>/mcp</code> should list <strong>hindsight</strong> with six tools. Try: <em>"run hindsight_check before we finish"</em>.</p>
+<h3 id="try-it-without-an-agent">Try it without an agent</h3>
+<pre><code class="language-bash">printf '%s\n' '{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;initialize&quot;,&quot;params&quot;:{&quot;protocolVersion&quot;:&quot;2025-06-18&quot;}}' \
+  '{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:2,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;hindsight_check&quot;,&quot;arguments&quot;:{}}}' \
+  | .venv/bin/hindsight mcp
+</code></pre>
+<h2 id="skills">Skills</h2>
+<p>Six <a href="https://docs.claude.com/en/docs/claude-code/skills">Agent Skills</a> in <code>skills/</code> (one folder each with a
+<code>SKILL.md</code>: a name, a description that tells the agent when to use it, and the steps). Four use the MCP tools; two are
+pure working habits and need nothing installed.</p>
+<table>
+<thead>
+<tr>
+<th>Skill</th>
+<th>Use when</th>
+<th>Uses</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hindsight-check</code></td>
+<td>about to say a task is done, "ship it", "wrap up"</td>
+<td><code>hindsight_check</code>; then tests, changed files, what's left</td>
+</tr>
+<tr>
+<td><code>hindsight-review</code></td>
+<td>"how did I do today", "my score"</td>
+<td><code>hindsight_today</code>, <code>hindsight_review</code></td>
+</tr>
+<tr>
+<td><code>hindsight-ask</code></td>
+<td>questions about your own history</td>
+<td><code>hindsight_ask</code></td>
+</tr>
+<tr>
+<td><code>hindsight-rules</code></td>
+<td>"update CLAUDE.md from my mistakes"</td>
+<td><code>hindsight_rules</code>, then <code>hindsight rules --apply</code> on your OK</td>
+</tr>
+<tr>
+<td><code>small-steps</code></td>
+<td>any non-trivial change: plan first, one or two files per step, run the check, finish green</td>
+<td>nothing (habits)</td>
+</tr>
+<tr>
+<td><code>debug-with-evidence</code></td>
+<td>bugs, failing tests, "it's broken": reproduce, evidence, one hypothesis at a time, root cause, prove it</td>
+<td>nothing (habits)</td>
+</tr>
+</tbody>
+</table>
+<p>The habit skills encode the same principles the reviewer scores (<em>Plan first</em>, <em>Small changes</em>, <em>Give the agent a
+check to run</em>, <em>Finish green</em>, <em>Reproduce first</em>, <em>Evidence first</em>, <em>Root cause</em>), so following them improves your
+day score.</p>
+<h3 id="install_1">Install</h3>
+<pre><code class="language-bash">scripts/install_skills.sh                   # user-wide: ~/.claude/skills (all projects)
+scripts/install_skills.sh --project ~/myapp # one project: ~/myapp/.claude/skills (commit to share with your team)
+scripts/install_skills.sh --codex           # also ~/.codex/skills
+</code></pre>
+<p>Re-running updates them. <code>tests/test_core.py::test_skills_are_valid</code> checks every skill's frontmatter.</p>
+<h2 id="how-the-pieces-fit">How the pieces fit</h2>
+<pre><code>your agent ──MCP stdio──► hindsight mcp ─┬─ hindsight_check / today / rules / principles  (rules + store, no model)
+   ▲                                     ├─ hindsight_review ──► reviewer 4B/2B  127.0.0.1:8080
+   │ skills say when to call             └─ hindsight_ask    ──► SQL model 0.8B 127.0.0.1:8082 ─► ClickHouse (read-only)
+   └─ dashboard link in every answer ──► http://127.0.0.1:8765
+</code></pre>
+<div class="foot">Hindsight · Big Berlin Hack 2026 · distil labs <i>Going Offline</i> track · <a href="https://github.com/Fender2003/BigBerlinHack">source on GitHub</a></div>
+</article></main></body></html>

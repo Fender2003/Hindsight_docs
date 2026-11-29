@@ -34,7 +34,7 @@ blockquote { margin: 16px 0; padding: 10px 16px; background: var(--soft); border
   main { margin-left: 0; padding: 28px 18px 64px; } h1 { font-size: 32px; } }
 </style></head><body>
 <aside class="side"><a class="brand" href="index.html"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--accent)"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>Hindsight</a>
-<nav><a href="index.html" class="">Overview</a><a href="getting-started.html" class="">Getting started</a><a href="features.html" class="">Features</a><a href="architecture.html" class="">Architecture</a><a href="internals.html" class="on">Engineering deep dive</a><a href="model.html" class="">Model &amp; evaluation</a><a href="integrations.html" class="">Integrations</a><a href="cli.html" class="">CLI reference</a><a href="api.html" class="">HTTP API</a><a href="configuration.html" class="">Configuration</a><a href="security.html" class="">Security &amp; privacy</a><a href="faq.html" class="">FAQ</a><a href="runs.html" class="">Training runs</a><a href="demo.html" class="">Demo script</a><div class="ext"><a href="https://github.com/Fender2003/BigBerlinHack">GitHub repository ↗</a></div></nav></aside>
+<nav><a href="index.html" class="">Overview</a><a href="getting-started.html" class="">Getting started</a><a href="features.html" class="">Features</a><a href="mcp-and-skills.html" class="">MCP server &amp; skills</a><a href="architecture.html" class="">Architecture</a><a href="internals.html" class="on">Engineering deep dive</a><a href="model.html" class="">Model &amp; evaluation</a><a href="integrations.html" class="">Integrations</a><a href="cli.html" class="">CLI reference</a><a href="api.html" class="">HTTP API</a><a href="configuration.html" class="">Configuration</a><a href="security.html" class="">Security &amp; privacy</a><a href="faq.html" class="">FAQ</a><a href="runs.html" class="">Training runs</a><a href="demo.html" class="">Demo script</a><div class="ext"><a href="https://github.com/Fender2003/BigBerlinHack">GitHub repository ↗</a></div></nav></aside>
 <main><article><h1 id="engineering-deep-dive">Engineering deep dive</h1>
 <p>How Hindsight works inside, end to end: from a line in an agent's log to a score on the dashboard, how the two models
 were trained and evaluated, and how the online pieces stay optional. File and function names are given so you can
@@ -58,6 +58,7 @@ follow along in the code.</p>
 <li><a href="#16-login-vonage">16. Login (Vonage)</a></li>
 <li><a href="#17-security">17. Security</a></li>
 <li><a href="#18-what-runs-where">18. What runs where</a></li>
+<li><a href="#19-mcp-server-and-skills">19. MCP server and skills</a></li>
 </ul>
 <h2 id="1-reading-the-logs">1. Reading the logs</h2>
 <p><code>hindsight/ingest/</code> reads the JSONL session logs the agents already keep: <code>~/.claude/projects/*/*.jsonl</code> (Claude
@@ -448,7 +449,7 @@ rows (<code>scripts/eval_sql.py</code>). Base 0.8B 3.3% → fine-tuned <strong>8
 <h2 id="14-dashboard">14. Dashboard</h2>
 <p><code>hindsight serve</code> → <code>127.0.0.1:8765</code>, a single page (<code>hindsight/web/index.html</code>, no framework, no external
 requests). Left sidebar (collapsible, with Docs and GitHub links): <strong>Overview</strong> (project dropdown, score, why this score, score over time, skills
-radar, day reports, agent rules), <strong>Insights</strong> (Ask, the five areas with weekly mini charts, recurring mistakes, days
+radar, performance calendar, day reports, agent rules), <strong>Insights</strong> (Ask, the five areas with weekly mini charts, recurring mistakes, days
 with tests, projects; each ClickHouse query viewable) and <strong>Model evals</strong> (both graders, the SQL model in its own
 section). JSON API: <a href="api.html">api.md</a>.</p>
 <h2 id="15-voice-gradium">15. Voice (Gradium)</h2>
@@ -515,5 +516,16 @@ pip-audit clean; Aikido findings fixed.</p>
 </tr>
 </tbody>
 </table>
+<h2 id="19-mcp-server-and-skills">19. MCP server and skills</h2>
+<p><code>hindsight mcp</code> (<code>hindsight/mcp_server.py</code>) implements the Model Context Protocol over stdio with the standard library:
+newline-delimited JSON-RPC 2.0; <code>initialize</code> (protocol versions 2025-06-18, 2025-03-26, 2024-11-05; capability
+<code>tools</code>), <code>tools/list</code>, <code>tools/call</code>, <code>ping</code>; notifications get no reply; anything printed by Hindsight goes to stderr
+so stdout stays pure protocol. Tool failures are returned as results with <code>isError: true</code>, unknown tools / methods as
+JSON-RPC errors (−32602 / −32601), bad JSON as −32700.</p>
+<p>The project defaults to the agent's working folder (<code>HINDSIGHT_PROJECT</code> overrides). <code>hindsight_check</code> builds today's
+packet with the same rules as the reviewer but without a model; <code>hindsight_review</code> calls the local reviewer;
+<code>hindsight_ask</code> uses the SQL model on its own ClickHouse copy (<code>~/.hindsight/mcp.chdb</code>). Skills are plain
+<code>SKILL.md</code> files (frontmatter <code>name</code> + <code>description</code>, then steps); <code>tests/test_core.py</code> checks both the protocol and
+the skills. Details: <a href="mcp-and-skills.html">mcp-and-skills.md</a>.</p>
 <div class="foot">Hindsight · Big Berlin Hack 2026 · distil labs <i>Going Offline</i> track · <a href="https://github.com/Fender2003/BigBerlinHack">source on GitHub</a></div>
 </article></main></body></html>
