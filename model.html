@@ -1,0 +1,252 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model &amp; evaluation · Hindsight docs</title><meta name="description" content="Hindsight: a private, offline coach for how you work with AI coding agents.">
+<style>
+:root { --bg: #fdfaf6; --panel: #fff; --soft: #f5efe8; --ink: #2d2a27; --muted: #7a726a; --line: #efe6dc;
+  --accent: #c8784a; --accent-soft: #fbeee4; --code: #f6f0e9; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #161719; --panel: #1c1d20; --soft: #1f2023; --ink: #e6e6e8;
+  --muted: #9c9ea5; --line: #2a2b2f; --accent: #d9a27c; --accent-soft: #2e2621; --code: #222326; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+.side { position: fixed; inset: 0 auto 0 0; width: 250px; padding: 22px 14px; border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; padding: 0 8px 18px; color: var(--ink); text-decoration: none; }
+.logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); display: grid; place-items: center; }
+.side nav a { display: block; padding: 7px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
+.side nav a:hover { background: var(--soft); color: var(--ink); }
+.side nav a.on { background: var(--accent-soft); color: var(--accent); }
+.side .ext { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+main { margin-left: 250px; padding: 48px 48px 96px; }
+article { max-width: 860px; margin: 0 auto; }
+h1 { font-size: 40px; letter-spacing: -.03em; line-height: 1.1; margin: 0 0 18px; }
+h2 { font-size: 25px; letter-spacing: -.02em; margin: 44px 0 12px; padding-top: 6px; }
+h3 { font-size: 19px; margin: 30px 0 8px; }
+a { color: var(--accent); }
+p, li { color: var(--ink); }
+code { font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code); padding: 16px 18px; border-radius: 12px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 13px; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 14.5px; display: block; overflow-x: auto; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+blockquote { margin: 16px 0; padding: 10px 16px; background: var(--soft); border-radius: 10px; }
+.foot { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.menu { display: none; }
+@media (max-width: 860px) { .side { position: static; width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { margin-left: 0; padding: 28px 18px 64px; } h1 { font-size: 32px; } }
+</style></head><body>
+<aside class="side"><a class="brand" href="index.html"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--accent)"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>Hindsight</a>
+<nav><a href="index.html" class="">Overview</a><a href="getting-started.html" class="">Getting started</a><a href="features.html" class="">Features</a><a href="architecture.html" class="">Architecture</a><a href="internals.html" class="">Engineering deep dive</a><a href="model.html" class="on">Model &amp; evaluation</a><a href="integrations.html" class="">Integrations</a><a href="cli.html" class="">CLI reference</a><a href="api.html" class="">HTTP API</a><a href="configuration.html" class="">Configuration</a><a href="security.html" class="">Security &amp; privacy</a><a href="faq.html" class="">FAQ</a><a href="runs.html" class="">Training runs</a><a href="demo.html" class="">Demo script</a><div class="ext"><a href="https://github.com/Fender2003/BigBerlinHack">GitHub repository ↗</a></div></nav></aside>
+<main><article><h1 id="model-evaluation">Model &amp; evaluation</h1>
+<h2 id="the-task">The task</h2>
+<p>Input: one evidence packet (a developer-day, ≤ 9,000 characters). Output: one JSON review (scores for allowed areas,
+principle-named reasons, verbatim quotes, summary, moments). The system prompt is <code>hindsight/schema.py:SYSTEM_PROMPT</code>;
+it is also distil labs' <code>task_description</code> (<code>distil/job_description.json</code>), so training, evaluation and local use
+share exactly one contract.</p>
+<h2 id="training-pipeline">Training pipeline</h2>
+<pre><code>your sessions ──► packets (80 real days) ─┐
+fictional days (80, DeepSeek-V4.1-Flash) ─┴► teacher labels (DeepSeek-V4-Pro on Nebius) ─► 103 train / 56 test
+     └► distil labs: GLM-5.3 writes ~1,500 more examples (validator + mutators) ─► fine-tune Qwen3.5-4B and -2B (LoRA)
+            └► download adapter ─► convert to MLX ─► serve on the Mac
+</code></pre>
+<pre><code class="language-bash">hindsight packets                       # your sessions -&gt; data/local/packets.jsonl (redacted)
+hindsight synth --n 80                  # fictional developer-days (covers habits your history lacks)
+hindsight label data/local/packets.jsonl data/synthetic/packets.jsonl   # answer key -&gt; data/labeled.jsonl
+hindsight export                        # data/distil-upload/{train,test,heldout}.jsonl + config + job description
+
+distil dataset create --data data/distil-upload
+distil dataset generate-synthetic-data-train --config distil/config.yaml &lt;dataset-id&gt;
+distil slm create-from-dataset --config distil/config.yaml &lt;new-dataset-id&gt;      # 2B
+distil slm create-from-dataset --config distil/config.4b.yaml &lt;new-dataset-id&gt;   # 4B
+scripts/install_tuned.sh &lt;4b-slm-id&gt; hindsight-4b 4b
+scripts/install_tuned.sh &lt;2b-slm-id&gt; hindsight-2b 2b
+</code></pre>
+<p><strong>Labels.</strong> The teacher's answers pass the same contract check; 95% of its scores were kept (non-verbatim quotes are
+dropped). Teacher self-consistency on held-out days: 97-100% useful.</p>
+<p><strong>distil labs settings</strong> (<code>distil/config.yaml</code>), following the hackathon playbook for long JSON outputs:
+GLM-5.3 (low thinking) as teacher and judge, <code>llm_num_parallel_requests: 32</code>, 1,500 generated rows, a validator that
+re-derives the review and rejects rows with non-verbatim quotes, scores outside SCORE ONLY, contradictions with
+findings or reasons without a principle, three mutators (developer quality, practice shown, day size), 2 epochs,
+batch 4 × 4, learning rate 2e-4, LoRA r 64. Run log: <a href="runs.html">distil/RUNS.md</a>.</p>
+<h2 id="local-inference">Local inference</h2>
+<p>distil labs delivers a PEFT LoRA adapter (vLLM-oriented). On an 8 GB Mac we do not merge it into full bf16 weights
+(that needs 5 GB RAM for 2B, 9 GB for 4B). <code>scripts/peft_to_mlx.py</code> converts the adapter to MLX's format
+(<code>lora_a = Aᵀ</code>, <code>lora_b = Bᵀ</code>, <code>scale = α / r</code>) and <code>mlx_lm.server --adapter-path</code> applies it on top of the 4-bit base
+at load time: ~1 GB RAM for 2B, ~3 GB for 4B (<code>--kv-bits 8 --prompt-cache-size 1</code> keep long days in memory). Verified exact against a hand-computed LoRA layer (relative error 0.0).</p>
+<pre><code class="language-bash">hindsight model 4b                       # or 2b: (re)starts 127.0.0.1:8080, thinking off, temperature 0
+scripts/serve_local.sh base                                      # untrained base on :8081 for comparisons
+</code></pre>
+<p><code>scripts/merge_adapter.py</code> remains for machines with more RAM (handles Qwen3.5's vision-language architecture,
+pinned Hugging Face revisions).</p>
+<h2 id="evaluation">Evaluation</h2>
+<p>All offline and deterministic (<code>hindsight/evaluate.py</code>), on the 56 held-out days:</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>json_ok / schema_ok</td>
+<td>parseable JSON / matches the schema</td>
+</tr>
+<tr>
+<td>quote_ok</td>
+<td>share of emitted quotes found verbatim in the packet</td>
+</tr>
+<tr>
+<td>kept_rate</td>
+<td>share of emitted scores that survive the contract</td>
+</tr>
+<tr>
+<td>coverage</td>
+<td>share of the answer key's scores the model also scored (after the contract)</td>
+</tr>
+<tr>
+<td>within1 / exact / mae</td>
+<td>agreement with the answer key on areas both scored</td>
+</tr>
+<tr>
+<td>false_scores</td>
+<td>scores where the answer key had none</td>
+</tr>
+<tr>
+<td><strong>useful_score_rate</strong></td>
+<td>answer-key scores reproduced, grounded and within 1 point (the headline)</td>
+</tr>
+<tr>
+<td>median_seconds</td>
+<td>latency per day on the Mac</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-bash">hindsight eval --name base-2b --base-url http://127.0.0.1:8081/v1
+hindsight eval --name hindsight-2b --base-url http://127.0.0.1:8080/v1
+hindsight score-file &lt;distil-predictions.jsonl&gt; --name teacher-glm   # score distil's teacher/SLM predictions the same way
+hindsight compare runs/base-2b.json runs/hindsight-2b.json
+hindsight distil-metrics --slm &lt;id&gt; --teacher &lt;id&gt;                  # distil labs' own judge, for the dashboard
+</code></pre>
+<h2 id="results">Results</h2>
+<p><strong>distil labs judge</strong> (their platform's LLM-as-a-judge, GLM-5.3; a day passes only if the whole review is right):</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Base</th>
+<th>Fine-tuned</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Qwen3.5-4B</strong> (best, default)</td>
+<td>3.6%</td>
+<td><strong>71.4%</strong>, above its own GLM-5.3 teacher (51.8%)</td>
+</tr>
+<tr>
+<td><strong>Qwen3.5-2B</strong> (lite)</td>
+<td>0%</td>
+<td><strong>50.0%</strong>, on par with the teacher</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Our offline check</strong> (code, no AI judge; a score is <em>useful</em> when the answer key scored that area, the quote is
+verbatim in the day, and the score is within 1 point):</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Base 2B</th>
+<th>Fine-tuned 2B</th>
+<th><strong>Fine-tuned 4B</strong></th>
+<th>GLM-5.3 (cloud teacher)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>useful score rate</strong></td>
+<td>57%</td>
+<td>75%</td>
+<td><strong>87%</strong></td>
+<td>89%</td>
+</tr>
+<tr>
+<td>quotes copied verbatim</td>
+<td>83%</td>
+<td>91%</td>
+<td>90%</td>
+<td>91%</td>
+</tr>
+<tr>
+<td>within 1 point of the answer key</td>
+<td>85%</td>
+<td>94%</td>
+<td><strong>99%</strong></td>
+<td>97%</td>
+</tr>
+<tr>
+<td>valid review (matches schema)</td>
+<td>59%</td>
+<td>93%</td>
+<td><strong>98%</strong></td>
+<td>52%</td>
+</tr>
+<tr>
+<td>seconds per day, M1 8 GB, offline</td>
+<td>22</td>
+<td>18</td>
+<td>40</td>
+<td>cloud</td>
+</tr>
+</tbody>
+</table>
+<p>Both students are installed; switch in the VS Code panel (2B / 4B toggle) or with <code>hindsight model 2b|4b</code>.
+The 4B (~3 GB RAM) is the default; the 2B (~1 GB, twice as fast) is the lite option.</p>
+<p>Shipped: 4B <code>349c992f…</code> and 2B <code>7167b0c2…</code>. A second 2B run with the same config (<code>d4d48700…</code>) scored 77% on our
+check but only 30.4% on distil's judge, so we kept <code>7167b0c2</code>. Earlier first-rubric model: distil judge 1.9% -&gt; 64.2%
+on that rubric's test set. All runs: <a href="runs.html">distil/RUNS.md</a>.</p>
+<h3 id="ask-your-history-the-sql-model">Ask your history: the SQL model</h3>
+<p>A second, separate student: <strong>Qwen3.5-0.8B</strong> fine-tuned by distil labs to turn a question into one ClickHouse query
+over your history (<code>hindsight/nl2sql.py</code>). 45 hand-written seed pairs and 30 held-out test pairs, every target query
+executed against the real history before upload (<code>scripts/sql_seeds.py</code>); GLM-5.3 generated ~1,000 more
+(validator + topic / time / phrasing mutators). Config: <code>distil/sql/</code>. SLM <code>0a6c96cc…</code>.</p>
+<table>
+<thead>
+<tr>
+<th>30 held-out questions</th>
+<th>Base 0.8B</th>
+<th><strong>Fine-tuned 0.8B</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>answered correctly (query run on your history returns the reference rows)</td>
+<td>3.3%</td>
+<td><strong>83.3%</strong></td>
+</tr>
+<tr>
+<td>query runs at all</td>
+<td>43%</td>
+<td><strong>100%</strong></td>
+</tr>
+<tr>
+<td>distil labs judge (GLM-5.3)</td>
+<td>3.3%</td>
+<td><strong>80.0%</strong> (reference-free 93.3%)</td>
+</tr>
+<tr>
+<td>seconds per question, M1 8 GB</td>
+<td>2.2</td>
+<td><strong>1.1</strong></td>
+</tr>
+</tbody>
+</table>
+<p>It runs on <code>127.0.0.1:8082</code> (~1 GB, started by <code>hindsight serve</code>). Model-written SQL only runs if it is a single SELECT
+over <code>reviews</code> / <code>findings</code> (no writes, other tables, file/url functions or SETTINGS), in a read-only session capped
+at 200 rows and 5 s; otherwise Ask falls back to fixed queries.</p>
+<h3 id="two-graders-two-views">Two graders, two views</h3>
+<p>Our check gives partial credit score by score, and code already does part of the job (the rules decide which areas may
+be scored, the contract drops invalid quotes), so even the untrained base reaches 57%. distil's judge fails a day on
+any single problem (broken JSON, a reason without a principle), so it separates the models far more sharply
+(0% -&gt; 50%, 3.6% -&gt; 71%). We report distil's judge as the headline and our check as the evidence that grounding holds.</p>
+<div class="foot">Hindsight · Big Berlin Hack 2026 · distil labs <i>Going Offline</i> track · <a href="https://github.com/Fender2003/BigBerlinHack">source on GitHub</a></div>
+</article></main></body></html>

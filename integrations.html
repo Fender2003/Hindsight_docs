@@ -1,0 +1,201 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integrations · Hindsight docs</title><meta name="description" content="Hindsight: a private, offline coach for how you work with AI coding agents.">
+<style>
+:root { --bg: #fdfaf6; --panel: #fff; --soft: #f5efe8; --ink: #2d2a27; --muted: #7a726a; --line: #efe6dc;
+  --accent: #c8784a; --accent-soft: #fbeee4; --code: #f6f0e9; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #161719; --panel: #1c1d20; --soft: #1f2023; --ink: #e6e6e8;
+  --muted: #9c9ea5; --line: #2a2b2f; --accent: #d9a27c; --accent-soft: #2e2621; --code: #222326; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+.side { position: fixed; inset: 0 auto 0 0; width: 250px; padding: 22px 14px; border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; padding: 0 8px 18px; color: var(--ink); text-decoration: none; }
+.logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); display: grid; place-items: center; }
+.side nav a { display: block; padding: 7px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
+.side nav a:hover { background: var(--soft); color: var(--ink); }
+.side nav a.on { background: var(--accent-soft); color: var(--accent); }
+.side .ext { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+main { margin-left: 250px; padding: 48px 48px 96px; }
+article { max-width: 860px; margin: 0 auto; }
+h1 { font-size: 40px; letter-spacing: -.03em; line-height: 1.1; margin: 0 0 18px; }
+h2 { font-size: 25px; letter-spacing: -.02em; margin: 44px 0 12px; padding-top: 6px; }
+h3 { font-size: 19px; margin: 30px 0 8px; }
+a { color: var(--accent); }
+p, li { color: var(--ink); }
+code { font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code); padding: 16px 18px; border-radius: 12px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 13px; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 14.5px; display: block; overflow-x: auto; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+blockquote { margin: 16px 0; padding: 10px 16px; background: var(--soft); border-radius: 10px; }
+.foot { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.menu { display: none; }
+@media (max-width: 860px) { .side { position: static; width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { margin-left: 0; padding: 28px 18px 64px; } h1 { font-size: 32px; } }
+</style></head><body>
+<aside class="side"><a class="brand" href="index.html"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--accent)"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>Hindsight</a>
+<nav><a href="index.html" class="">Overview</a><a href="getting-started.html" class="">Getting started</a><a href="features.html" class="">Features</a><a href="architecture.html" class="">Architecture</a><a href="internals.html" class="">Engineering deep dive</a><a href="model.html" class="">Model &amp; evaluation</a><a href="integrations.html" class="on">Integrations</a><a href="cli.html" class="">CLI reference</a><a href="api.html" class="">HTTP API</a><a href="configuration.html" class="">Configuration</a><a href="security.html" class="">Security &amp; privacy</a><a href="faq.html" class="">FAQ</a><a href="runs.html" class="">Training runs</a><a href="demo.html" class="">Demo script</a><div class="ext"><a href="https://github.com/Fender2003/BigBerlinHack">GitHub repository ↗</a></div></nav></aside>
+<main><article><h1 id="integrations-apis-frameworks-and-tools">Integrations: APIs, frameworks and tools</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Kind</th>
+<th>When</th>
+<th>Online?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#distil-labs">distil labs</a></td>
+<td>training platform</td>
+<td>build time</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><a href="#nebius-token-factory">Nebius Token Factory</a></td>
+<td>LLM API (teacher)</td>
+<td>build time</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><a href="#mlx">MLX / mlx-lm</a> + <a href="#qwen35-4b--2b">Qwen3.5-4B / 2B</a></td>
+<td>local inference</td>
+<td>every review</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td><a href="#clickhouse-chdb">ClickHouse (chDB)</a></td>
+<td>embedded analytics database</td>
+<td>dashboard, CLI, Ask</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td><a href="#gradium">Gradium</a></td>
+<td>voice API</td>
+<td>Ask your history (optional)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><a href="#vonage-verify">Vonage Verify</a></td>
+<td>2FA API</td>
+<td>dashboard login (optional)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><a href="#aikido">Aikido</a></td>
+<td>security scanner</td>
+<td>development</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><a href="#vs-code-extension-api">VS Code API</a></td>
+<td>editor extension</td>
+<td>while you work</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td><a href="#python">Python stdlib, httpx</a></td>
+<td>server, HTTP client</td>
+<td>everywhere</td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<h2 id="distil-labs">distil labs</h2>
+<p>Fine-tunes the small reviewer. We upload a dataset folder (<code>config.yaml</code>, <code>job_description.json</code>, <code>train.jsonl</code>,
+<code>test.jsonl</code>, rows <code>{"messages": [user packet, assistant JSON]}</code>), let GLM-5.3 generate ~1,500 more validated examples,
+and fine-tune Qwen3.5-4B and Qwen3.5-2B (LoRA).</p>
+<ul>
+<li>CLI: <code>distil dataset create</code>, <code>distil dataset generate-synthetic-data-train</code>, <code>distil teacher-evaluation
+  create-from-dataset</code>, <code>distil slm create-from-dataset</code>, <code>distil slm status|logs|metrics|download|download-predictions</code>.</li>
+<li>Config: <a href="https://github.com/Fender2003/BigBerlinHack/blob/main/distil/config.yaml">distil/config.yaml</a> (teacher/judge <code>zai.glm-5.3-low-thinking</code>,
+  <code>llm_num_parallel_requests: 32</code>, validator, mutators, 2 epochs, 4 × 4 batch, lr 2e-4).</li>
+<li>Output: a PEFT LoRA adapter → <code>scripts/peft_to_mlx.py</code> → MLX. Runs: <a href="runs.html">distil/RUNS.md</a>.</li>
+</ul>
+<h2 id="nebius-token-factory">Nebius Token Factory</h2>
+<p>OpenAI-compatible API (<code>https://api.tokenfactory.nebius.com/v1/chat/completions</code>) used at build time:
+<strong>DeepSeek-V4-Pro</strong> writes the answer key for every training and test day (<code>hindsight label</code>), and
+<strong>DeepSeek-V4.1-Flash</strong> writes the fictional developer-days (<code>hindsight synth</code>). Only redacted packets are sent.
+Client: <code>hindsight/llm.py</code> (<code>teacher()</code>, retries on 429/5xx, JSON-schema response format with fallback).</p>
+<h2 id="mlx">MLX</h2>
+<p>Apple's array framework; <code>mlx-lm</code> serves the model with an OpenAI-compatible API (<code>mlx_lm.server</code>). We load
+the 4-bit <code>mlx-community/Qwen3.5-4B</code> / <code>Qwen3.5-2B</code> bases (pinned revisions) and apply the converted LoRA adapter with <code>--adapter-path</code>;
+thinking is disabled via <code>--chat-template-args '{"enable_thinking": false}'</code>, temperature 0.
+Scripts: <code>scripts/serve_local.sh</code>, <code>scripts/peft_to_mlx.py</code>.</p>
+<h2 id="qwen35-4b-2b">Qwen3.5-4B / 2B</h2>
+<p>The student models (Apache 2.0): the 4B is the default reviewer, the 2B the lite option (<code>hindsight model 2b|4b</code>).
+Qwen3.5 small models are vision-language checkpoints (<code>Qwen3_5ForConditionalGeneration</code>); our tooling handles that.
+Configs: <code>distil/config.4b.yaml</code>, <code>distil/config.yaml</code>.</p>
+<h2 id="clickhouse-chdb">ClickHouse (chDB)</h2>
+<p><a href="https://clickhouse.com/chdb">chDB</a> is ClickHouse embedded in the Python process: on-disk tables in
+<code>data/hindsight.chdb</code>, no server, works offline.</p>
+<ul>
+<li>Tables <code>reviews</code> and <code>findings</code>, mirrored from the review store (<code>analytics.sync</code>, <code>INSERT ... FROM
+  format(JSONEachRow, {data:String})</code>).</li>
+<li>Insights queries (<code>analytics.QUERIES</code>), Ask-your-history queries (<code>history_qa.SQL</code>), <code>hindsight sql</code> (read-only:
+  single SELECT / WITH / SHOW / DESCRIBE / EXPLAIN).</li>
+<li>All values are typed query parameters (<code>{start:Date}</code>, <code>{projects:String}</code>, ...); no SQL is built from user text.</li>
+</ul>
+<h2 id="gradium">Gradium</h2>
+<p>Realtime voice API, used by <strong>Ask your history</strong>:</p>
+<ul>
+<li><strong>Speech-to-text:</strong> <code>POST https://api.gradium.ai/api/speech/asr?input_format=wav&amp;json_config={"language":"en"}</code>,
+  body = WAV from the browser microphone, response NDJSON <code>text</code> events (<code>voice.transcribe</code>).</li>
+<li><strong>Text-to-speech:</strong> <code>POST https://api.gradium.ai/api/speech/tts</code> with <code>{"text", "voice_id", "output_format": "wav",
+  "only_audio": true}</code> (<code>voice.speak</code>), played in the browser or with <code>afplay</code> from VS Code.</li>
+<li>Auth header <code>x-api-key</code> from <code>GRADIUM_API_KEY</code>; the key never reaches the browser (calls go through the local
+  server: <code>/api/listen</code>, <code>/api/speak</code>). Text is capped at 700 characters, audio at 2 MB.</li>
+</ul>
+<h2 id="vonage-verify">Vonage Verify</h2>
+<p>2-step login for the dashboard (<code>hindsight/auth.py</code>, <code>web/login.html</code>):</p>
+<ol>
+<li><strong>Trigger:</strong> any dashboard request without a session → <code>/login</code>.</li>
+<li><strong>Password:</strong> checked against a salted scrypt hash (<code>data/auth.json</code>, mode 600); 5 failures per 10 minutes max.</li>
+<li><strong>Delivery:</strong> <code>POST https://api.nexmo.com/v2/verify</code> with <code>{"brand": "Hindsight", "code_length": 6,
+   "workflow": [{"channel": "sms", "to": "&lt;E.164 digits&gt;"}]}</code> (Basic auth with API key + secret) → <code>request_id</code>.</li>
+<li><strong>Verification:</strong> <code>POST https://api.nexmo.com/v2/verify/{request_id}</code> with <code>{"code"}</code> → <code>status: completed</code>;
+   3 tries, 5-minute window.</li>
+<li><strong>Result:</strong> a random 256-bit session (only its SHA-256 is stored), cookie <code>HttpOnly; SameSite=Strict</code>, 12 hours;
+   otherwise access denied. Fails closed when Vonage is unreachable; <code>hindsight lock off</code> is the local recovery.</li>
+</ol>
+<h2 id="aikido">Aikido</h2>
+<p>Aikido scanned the GitHub repository (SAST, dependencies, secrets, malware, licences). We fixed what it found:</p>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>file inclusion via <code>open(path)</code> (Python, medium)</td>
+<td>all file access through <code>hindsight/safe_io.py</code>: realpath inside allowed folders, expected file types</td>
+</tr>
+<tr>
+<td>file inclusion in <code>live.js</code> (high)</td>
+<td>log files only inside <code>~/.claude/projects</code> / <code>~/.codex/sessions</code>, opened read-only with <code>O_NOFOLLOW</code></td>
+</tr>
+<tr>
+<td>SSRF in <code>extension.js</code> (low)</td>
+<td><code>localUrl()</code>: http, loopback hosts only, no credentials in URLs</td>
+</tr>
+<tr>
+<td>generic API key in git history (low)</td>
+<td>a fake test fixture, removed from code; tests now build fake keys at runtime</td>
+</tr>
+</tbody>
+</table>
+<p>Also checked locally with semgrep (python, javascript, secrets, security-audit), bandit and pip-audit: 0 findings.
+See <a href="security.html">SECURITY.md</a>.</p>
+<h2 id="vs-code-extension-api">VS Code extension API</h2>
+<p><code>vscode-extension/</code> (plain JavaScript, no build step): a webview view (<code>hindsight.today</code>), view-title commands,
+status bar item, workspace/global configuration, webview panel for the weekly report, <code>child_process.execFile</code> to the
+<code>hindsight</code> CLI (no shell), and a 2-second poll of the agent logs for live nudges. Webviews use a CSP with per-render
+nonces and no remote resources.</p>
+<h2 id="python">Python</h2>
+<p>Standard library <code>http.server</code> for the dashboard (no web framework, no CDN), <code>httpx</code> for outbound calls, <code>hashlib.scrypt</code>
+for passwords, <code>pytest</code> for tests. Runtime dependencies are pinned in <code>requirements.txt</code> / <code>requirements-local.txt</code>.</p>
+<div class="foot">Hindsight · Big Berlin Hack 2026 · distil labs <i>Going Offline</i> track · <a href="https://github.com/Fender2003/BigBerlinHack">source on GitHub</a></div>
+</article></main></body></html>

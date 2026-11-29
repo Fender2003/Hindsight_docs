@@ -1,0 +1,519 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engineering deep dive · Hindsight docs</title><meta name="description" content="Hindsight: a private, offline coach for how you work with AI coding agents.">
+<style>
+:root { --bg: #fdfaf6; --panel: #fff; --soft: #f5efe8; --ink: #2d2a27; --muted: #7a726a; --line: #efe6dc;
+  --accent: #c8784a; --accent-soft: #fbeee4; --code: #f6f0e9; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #161719; --panel: #1c1d20; --soft: #1f2023; --ink: #e6e6e8;
+  --muted: #9c9ea5; --line: #2a2b2f; --accent: #d9a27c; --accent-soft: #2e2621; --code: #222326; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+.side { position: fixed; inset: 0 auto 0 0; width: 250px; padding: 22px 14px; border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; padding: 0 8px 18px; color: var(--ink); text-decoration: none; }
+.logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); display: grid; place-items: center; }
+.side nav a { display: block; padding: 7px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
+.side nav a:hover { background: var(--soft); color: var(--ink); }
+.side nav a.on { background: var(--accent-soft); color: var(--accent); }
+.side .ext { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+main { margin-left: 250px; padding: 48px 48px 96px; }
+article { max-width: 860px; margin: 0 auto; }
+h1 { font-size: 40px; letter-spacing: -.03em; line-height: 1.1; margin: 0 0 18px; }
+h2 { font-size: 25px; letter-spacing: -.02em; margin: 44px 0 12px; padding-top: 6px; }
+h3 { font-size: 19px; margin: 30px 0 8px; }
+a { color: var(--accent); }
+p, li { color: var(--ink); }
+code { font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code); padding: 16px 18px; border-radius: 12px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 13px; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 14.5px; display: block; overflow-x: auto; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+blockquote { margin: 16px 0; padding: 10px 16px; background: var(--soft); border-radius: 10px; }
+.foot { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.menu { display: none; }
+@media (max-width: 860px) { .side { position: static; width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { margin-left: 0; padding: 28px 18px 64px; } h1 { font-size: 32px; } }
+</style></head><body>
+<aside class="side"><a class="brand" href="index.html"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--accent)"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>Hindsight</a>
+<nav><a href="index.html" class="">Overview</a><a href="getting-started.html" class="">Getting started</a><a href="features.html" class="">Features</a><a href="architecture.html" class="">Architecture</a><a href="internals.html" class="on">Engineering deep dive</a><a href="model.html" class="">Model &amp; evaluation</a><a href="integrations.html" class="">Integrations</a><a href="cli.html" class="">CLI reference</a><a href="api.html" class="">HTTP API</a><a href="configuration.html" class="">Configuration</a><a href="security.html" class="">Security &amp; privacy</a><a href="faq.html" class="">FAQ</a><a href="runs.html" class="">Training runs</a><a href="demo.html" class="">Demo script</a><div class="ext"><a href="https://github.com/Fender2003/BigBerlinHack">GitHub repository ↗</a></div></nav></aside>
+<main><article><h1 id="engineering-deep-dive">Engineering deep dive</h1>
+<p>How Hindsight works inside, end to end: from a line in an agent's log to a score on the dashboard, how the two models
+were trained and evaluated, and how the online pieces stay optional. File and function names are given so you can
+follow along in the code.</p>
+<ul>
+<li><a href="#1-reading-the-logs">1. Reading the logs</a></li>
+<li><a href="#2-rule-findings">2. Rule findings</a></li>
+<li><a href="#3-which-areas-may-be-scored">3. Which areas may be scored</a></li>
+<li><a href="#4-the-evidence-packet">4. The evidence packet</a></li>
+<li><a href="#5-the-reviewer-model-and-the-rubric">5. The reviewer model and the rubric</a></li>
+<li><a href="#6-the-contract-check">6. The contract check</a></li>
+<li><a href="#7-scores">7. Scores</a></li>
+<li><a href="#8-storage">8. Storage</a></li>
+<li><a href="#9-training-the-reviewer">9. Training the reviewer</a></li>
+<li><a href="#10-running-models-on-the-mac">10. Running models on the Mac</a></li>
+<li><a href="#11-ask-your-history-the-sql-model">11. Ask your history: the SQL model</a></li>
+<li><a href="#12-evaluation">12. Evaluation</a></li>
+<li><a href="#13-vs-code-extension">13. VS Code extension</a></li>
+<li><a href="#14-dashboard">14. Dashboard</a></li>
+<li><a href="#15-voice-gradium">15. Voice (Gradium)</a></li>
+<li><a href="#16-login-vonage">16. Login (Vonage)</a></li>
+<li><a href="#17-security">17. Security</a></li>
+<li><a href="#18-what-runs-where">18. What runs where</a></li>
+</ul>
+<h2 id="1-reading-the-logs">1. Reading the logs</h2>
+<p><code>hindsight/ingest/</code> reads the JSONL session logs the agents already keep: <code>~/.claude/projects/*/*.jsonl</code> (Claude
+Code) and <code>~/.codex/sessions/**/*.jsonl</code> (Codex). Every read goes through <code>safe_io</code> (resolved path must be inside
+those folders) and is read-only.</p>
+<p>Each log becomes <strong>chats → turns</strong>. A turn is one developer prompt and everything until the next one:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>prompt</code></td>
+<td>the developer's message (tool results, system reminders and meta entries are skipped)</td>
+</tr>
+<tr>
+<td><code>reply</code></td>
+<td>the agent's text</td>
+</tr>
+<tr>
+<td><code>commands</code></td>
+<td>shell commands with exit code; test commands are recognised by name (<code>pytest</code>, <code>npm test</code>, <code>go test</code>, …)</td>
+</tr>
+<tr>
+<td><code>edits</code></td>
+<td>file edits / writes with added and removed lines; new files are marked <code>created</code></td>
+</tr>
+<tr>
+<td><code>tools</code></td>
+<td>tools the agent used (plan mode, subagents, …)</td>
+</tr>
+<tr>
+<td><code>images</code></td>
+<td>screenshots attached to the prompt</td>
+</tr>
+</tbody>
+</table>
+<p>Turns are split by <strong>local calendar day</strong> (<code>HINDSIGHT_TIMEZONE</code>) and grouped by <strong>project = the working folder's
+name</strong>. One <code>(project, day)</code> is the unit that gets reviewed. Note: Claude Code deletes logs older than 30 days by
+default (<code>cleanupPeriodDays</code>), so older history is not available to any tool.</p>
+<h2 id="2-rule-findings">2. Rule findings</h2>
+<p><code>hindsight/signals.py</code> turns facts into findings without any model. <code>+</code> is a good habit, <code>−</code> a mistake.</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Finding</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prompt craft</td>
+<td>+ detailed prompt with constraints or acceptance criteria</td>
+<td>≥ 40 words and <em>should / must / expected / acceptance / edge case / tests for…</em></td>
+</tr>
+<tr>
+<td></td>
+<td>+ attached screenshots</td>
+<td>images on the prompt</td>
+</tr>
+<tr>
+<td></td>
+<td>+ updated the agent's instructions</td>
+<td>edit to <code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>.claude/commands|skills|agents/</code></td>
+</tr>
+<tr>
+<td></td>
+<td>+ corrected the agent and explained why</td>
+<td>starts with <em>no / don't / instead / revert…</em> and contains <em>because / since / so that</em></td>
+</tr>
+<tr>
+<td></td>
+<td>− vague follow-up</td>
+<td>matches <em>fix it / still broken / try again / same error…</em> and ≤ 8 words</td>
+</tr>
+<tr>
+<td></td>
+<td>− repeated the same prompt</td>
+<td>normalised text equal to the previous prompt, ≥ 20 chars</td>
+</tr>
+<tr>
+<td>Design</td>
+<td>+ asked for a plan, trade-offs or structure</td>
+<td>≥ 15 words with <em>plan / trade-off / architecture / approach / alternatives…</em></td>
+</tr>
+<tr>
+<td></td>
+<td>+ used plan mode</td>
+<td><code>EnterPlanMode</code> / <code>ExitPlanMode</code> tool calls</td>
+</tr>
+<tr>
+<td></td>
+<td>+ agent asked clarifying questions first</td>
+<td><em>ask me questions before you build…</em></td>
+</tr>
+<tr>
+<td></td>
+<td>− one turn changed N lines</td>
+<td>≥ 400 lines in one turn</td>
+</tr>
+<tr>
+<td>Debugging</td>
+<td>+ shared concrete error output</td>
+<td><em>Traceback / Error: / Exception / FAILED / exit code…</em> and ≥ 10 words</td>
+</tr>
+<tr>
+<td></td>
+<td>− blind fix loop</td>
+<td>3 vague prompts in a row</td>
+</tr>
+<tr>
+<td>Verification</td>
+<td>+ test run passed / − test run failed</td>
+<td>test command and its exit code</td>
+</tr>
+<tr>
+<td></td>
+<td>+ gave the agent a check to run</td>
+<td><em>run the tests / make sure the build passes / npm test…</em> and the agent ran commands</td>
+</tr>
+<tr>
+<td></td>
+<td>+ test-first</td>
+<td>a test file edited before the code files in that turn</td>
+</tr>
+<tr>
+<td></td>
+<td>+ asked for an independent review</td>
+<td>review subagent, or <em>review / audit / double-check</em> after a ≥ 40-line change</td>
+</tr>
+<tr>
+<td></td>
+<td>− accepted a big change with a bare "ok"</td>
+<td>previous turn ≥ 200 lines, reply is <em>ok / thanks / lgtm / continue…</em></td>
+</tr>
+<tr>
+<td></td>
+<td>− N lines changed and no test run</td>
+<td>≥ 40 lines changed that day, no test command</td>
+</tr>
+<tr>
+<td></td>
+<td>− last test run of the day failed</td>
+<td></td>
+</tr>
+<tr>
+<td>Security</td>
+<td>− pasted a secret</td>
+<td>API-key patterns and <code>KEY=value</code> assignments (<code>redact.py</code>)</td>
+</tr>
+<tr>
+<td></td>
+<td>− risky command</td>
+<td><code>rm -rf</code>, <code>git push --force</code>, <code>reset --hard</code>, <code>chmod 777</code>, <code>curl … \| sh</code>, <code>DROP TABLE</code>, <code>--no-verify</code>; heredoc bodies (<code>cat &gt; f &lt;&lt;EOF …</code>) are not checked</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Editor signals</strong> (opt-in, <code>hindsight/editor.py</code>): when the VS Code extension records views and hand edits, the day
+gets <em>+ opened N of M files the agent changed</em> (viewed ≥ 5 s, at least half), <em>− never opened N files the agent
+changed</em> (files with ≥ 50 changed lines never viewed) and <em>+ edited the agent's code by hand</em>.</p>
+<h2 id="3-which-areas-may-be-scored">3. Which areas may be scored</h2>
+<p><code>applicable_dimensions()</code> decides per day which areas have enough evidence (<code>SCORE ONLY</code>). Everything else must stay
+empty, so the model cannot invent a verification score for a day without code.</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Scored when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prompt craft</td>
+<td>the day has any prompt</td>
+</tr>
+<tr>
+<td>Design</td>
+<td>≥ 80 lines changed, a design finding, or ≥ 2 new files</td>
+</tr>
+<tr>
+<td>Debugging</td>
+<td>a failed command, a debugging finding, or <em>bug / error / fail / broken / crash</em> in the text</td>
+</tr>
+<tr>
+<td>Verification</td>
+<td>any lines changed</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>a security finding or security topics (auth, token, password, SQL, injection, permission, <code>eval(</code>…)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-the-evidence-packet">4. The evidence packet</h2>
+<p><code>hindsight/packet.py</code> builds the reviewer's input (example in <a href="architecture.html#the-evidence-packet">architecture.md</a>):</p>
+<ol>
+<li><code>SCORE ONLY:</code> line, then a <code>PROJECT:</code> line with chats, turns, lines changed, test runs, failed commands.</li>
+<li><code>FINDINGS (measured, already final)</code> with chat/turn references.</li>
+<li><code>WORK</code>: the 12 most important turns (ranked by size of change, failures, tests, findings and prompt length), each
+   with the prompt, edits, commands with results, tools and the start of the agent's reply.</li>
+<li><code>ADDED CODE</code> excerpts.</li>
+</ol>
+<p><code>redact.py</code> masks secrets, emails and the home path before anything else sees the text. The packet is capped at
+9,000 characters.</p>
+<h2 id="5-the-reviewer-model-and-the-rubric">5. The reviewer model and the rubric</h2>
+<p>The system prompt (<code>schema.py: SYSTEM_PROMPT</code>) is the rubric and also distil labs' task description, so training,
+evaluation and local use share one contract. Each area is judged against named principles taken from Anthropic's
+Claude Code best practices and general software engineering:</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Principles</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prompt craft</td>
+<td>Clear and direct · Give context · Acceptance criteria · Examples · Steer with reasons</td>
+</tr>
+<tr>
+<td>Design</td>
+<td>Plan first · Modular design · Small changes · Own the architecture</td>
+</tr>
+<tr>
+<td>Debugging</td>
+<td>Reproduce first · Evidence first · Hypothesis-driven · Root cause</td>
+</tr>
+<tr>
+<td>Verification</td>
+<td>Test-first · Give the agent a check to run · Own the output · Independent review · Finish green</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>No secrets · Least privilege · Validate untrusted input · Safe commands</td>
+</tr>
+</tbody>
+</table>
+<p>Scale 1–5: 3 = competent, 2 = noticeable gaps, 4 = clearly good, 1 and 5 only with strong evidence. Findings are
+facts the model must not contradict. Each reason starts with the principle (<code>"Small changes: …"</code>) and every score
+carries a 3–25-word quote copied from the packet. Output: JSON with <code>summary</code>, five <code>dimensions</code>, up to two <code>moments</code>.</p>
+<h2 id="6-the-contract-check">6. The contract check</h2>
+<p><code>schema.verify()</code> runs on every model answer: a score is kept only if its area is in <code>SCORE ONLY</code> and its quote
+(≥ 12 characters, normalised for case, whitespace and quote marks) occurs in the packet. Anything else is dropped and
+counted. So every number on the dashboard points at real evidence.</p>
+<h2 id="7-scores">7. Scores</h2>
+<ul>
+<li><strong>Area score</strong>: 1–5 from the model, after the contract check.</li>
+<li><strong>Day score</strong> = average of the scored areas × 20 (0–100).</li>
+<li><strong>Project score</strong> = average of the project's day scores.</li>
+<li><strong>Why this score</strong> (dashboard) = the project's rule findings grouped and counted: the top three <code>−</code> and <code>+</code>.</li>
+</ul>
+<h2 id="8-storage">8. Storage</h2>
+<p>See <a href="architecture.html#storage">architecture.md › Storage</a>. Reviews are append-only; the latest review per <code>(project,
+day)</code> wins. Each review records which model wrote it (<code>hindsight-4b</code> / <code>hindsight-2b</code>). <code>analytics.sync()</code> mirrors the
+store into ClickHouse (<code>reviews</code> and <code>findings</code> tables, <code>data/hindsight.chdb</code>) whenever it changes.</p>
+<h2 id="9-training-the-reviewer">9. Training the reviewer</h2>
+<pre><code>your sessions (80 real days, redacted) ─┐
+fictional days (80, DeepSeek-V4.1-Flash) ┴► answer key: DeepSeek-V4-Pro on Nebius ─► 103 train / 56 test
+   └► distil labs: GLM-5.3 writes ~1,500 more (validator + 3 mutators) ─► fine-tune Qwen3.5-4B and -2B (LoRA)
+</code></pre>
+<ol>
+<li><code>hindsight packets</code> builds redacted packets from your own sessions; <code>hindsight synth</code> adds fictional days for
+   habits your history lacks.</li>
+<li><code>hindsight label</code> has <strong>DeepSeek-V4-Pro</strong> (Nebius Token Factory) write the answer key; the same contract check
+   applies, 95% of its scores were kept. These 103 rows are the <strong>seed</strong>; 56 held-out days are the <strong>test set</strong>.</li>
+<li><code>hindsight export</code> writes <code>data/distil-upload/</code> (train, test, config, job description).</li>
+<li><strong>distil labs</strong> (<code>distil/config.yaml</code>, <code>config.4b.yaml</code>) uses <strong>GLM-5.3</strong> (low thinking) as teacher: it generates
+   ~1,500 more examples in the style of the seeds; a validator re-derives each review and rejects rows with
+   non-verbatim quotes, scores outside SCORE ONLY, contradictions with findings or reasons without a principle; three
+   mutators vary developer quality, the practice shown and day size. Then LoRA fine-tuning (r 64, 2 epochs, lr 2e-4;
+   4B with batch 2×8 and memory-optimised training after a CUDA OOM).</li>
+<li><code>scripts/install_tuned.sh</code> downloads the adapter and converts it for MLX.</li>
+</ol>
+<p>Runs and IDs: <a href="runs.html">distil/RUNS.md</a>. Shipped: 4B <code>349c992f…</code>, 2B <code>7167b0c2…</code>.</p>
+<h2 id="10-running-models-on-the-mac">10. Running models on the Mac</h2>
+<p>distil labs delivers a PEFT LoRA adapter. On an 8 GB Mac it is not merged into full weights:
+<code>scripts/peft_to_mlx.py</code> converts it (<code>lora_a = Aᵀ</code>, <code>lora_b = Bᵀ</code>, <code>scale = α / r</code>, verified exact) and
+<code>mlx_lm.server --adapter-path</code> applies it on top of a pinned 4-bit (8-bit for the 0.8B) base at load time.
+Settings: thinking off, temperature 0, <code>--kv-bits 8 --prompt-cache-size 1</code> (keeps long days inside memory).</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Port</th>
+<th>Memory</th>
+<th>Speed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reviewer 4B (default)</td>
+<td>8080</td>
+<td>~3 GB</td>
+<td>~40 s per day</td>
+</tr>
+<tr>
+<td>Reviewer 2B (lite)</td>
+<td>8080</td>
+<td>~1 GB</td>
+<td>~17 s per day</td>
+</tr>
+<tr>
+<td>SQL model 0.8B</td>
+<td>8082</td>
+<td>~1 GB</td>
+<td>~1 s per question</td>
+</tr>
+</tbody>
+</table>
+<p><code>local_models.switch()</code> stops the reviewer and starts the other profile (refused while an evaluation runs). Switch in
+the VS Code panel or with <code>hindsight model 2b|4b</code>. <code>hindsight serve</code> starts the SQL model if it is installed.</p>
+<h2 id="11-ask-your-history-the-sql-model">11. Ask your history: the SQL model</h2>
+<p>A second student, <strong>Qwen3.5-0.8B</strong>, trained only to write ClickHouse queries over your history (<code>hindsight/nl2sql.py</code>).</p>
+<ul>
+<li><strong>Input</strong>: the task description (schema of <code>reviews</code> and <code>findings</code>, the 16 finding kinds, date and naming
+  conventions) as the system prompt; the user message is <code>Today: &lt;date&gt;</code>, <code>Projects: &lt;names&gt;</code>, <code>Question: …</code>.</li>
+<li><strong>Data</strong>: 45 hand-written seed pairs and 30 held-out test pairs covering scores, areas, mistakes and habits, tests,
+  lines, prompts, trends, weekdays and named or partial project names (<code>scripts/sql_seeds.py</code>). Every target query was
+  executed on the real history before upload. distil labs' GLM-5.3 generated ~1,000 more (validator + topic / time /
+  phrasing mutators); 3 epochs. Config: <code>distil/sql/</code>. SLM <code>0a6c96cc…</code>.</li>
+<li><strong>Guard</strong> (<code>nl2sql.guard</code>): exactly one <code>SELECT</code> (or <code>WITH … SELECT</code>) over <code>reviews</code> / <code>findings</code> / its own CTEs;
+  string literals are blanked before checking for INSERT, UPDATE, DELETE, DROP, ALTER, SETTINGS, FORMAT, INTO,
+  <code>system.</code>, <code>file()</code>, <code>url()</code>, <code>s3()</code>, <code>remote()</code> and similar; ≤ 2,000 chars; no comments or second statement.</li>
+<li><strong>Run</strong>: <code>analytics.run_select</code> appends <code>SETTINGS readonly = 2, max_result_rows = 200, result_overflow_mode =
+  'break', max_execution_time = 5</code>.</li>
+<li><strong>Answer</strong>: one sentence from the rows (<code>nl2sql.describe</code>), a table and the SQL. If the model is off or its query is
+  refused or fails, Ask quietly uses the fixed template queries (<code>history_qa.py</code>), then the rule-based coach. Every
+  step is logged to <code>logs/ask.jsonl</code>.</li>
+<li><strong>Limit</strong>: trained on single-table questions; questions that need a join or a subquery (score on days with a
+  secret, above my average) usually fall back.</li>
+</ul>
+<h2 id="12-evaluation">12. Evaluation</h2>
+<p><strong>Reviewer</strong>, 56 held-out days, two graders:</p>
+<ul>
+<li><strong>Our offline check</strong> (<code>hindsight/evaluate.py</code>, code, no AI judge): JSON / schema validity, verbatim quotes,
+  coverage of the answer key, within 1 point, MAE, and the headline <strong>useful score rate</strong> = answer-key scores
+  reproduced, grounded and within 1 point. Partial credit per score.</li>
+<li><strong>distil labs judge</strong> (GLM-5.3): each day is good or bad as a whole (JSON, SCORE ONLY, verbatim quotes, within 1
+  point, principle named).</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Base 2B</th>
+<th>Fine-tuned 2B</th>
+<th>Fine-tuned 4B</th>
+<th>GLM-5.3 teacher</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>useful score rate</td>
+<td>57%</td>
+<td>75%</td>
+<td><strong>87%</strong></td>
+<td>89%</td>
+</tr>
+<tr>
+<td>distil labs judge</td>
+<td>0% (4B base 3.6%)</td>
+<td>50.0%</td>
+<td><strong>71.4%</strong></td>
+<td>51.8%</td>
+</tr>
+</tbody>
+</table>
+<p><strong>SQL model</strong>, 30 held-out questions: the model's query is executed on your history and must return the reference
+rows (<code>scripts/eval_sql.py</code>). Base 0.8B 3.3% → fine-tuned <strong>83.3%</strong>; queries that run 43% → 100%; distil labs judge
+3.3% → 80%; ~1 s per question.</p>
+<h2 id="13-vs-code-extension">13. VS Code extension</h2>
+<p><code>vscode-extension/</code> (<code>extension.js</code>, <code>live.js</code>, <code>editor.js</code>, <code>digest_view.js</code>):</p>
+<ul>
+<li><strong>Panel</strong>: score ring, summary, area bars, top findings, a <strong>2B / 4B toggle</strong>, review now ✨, weekly report 📅,
+  agent rules, settings toggles. Data comes from <code>hindsight serve</code> or, if that is not running, the CLI.</li>
+<li><strong>Live nudges</strong> (<code>live.js</code>): tails the open folder's session logs every 2 s (only inside the agents' log folders,
+  read-only, <code>O_NOFOLLOW</code>) and runs the rules incrementally: huge edit (≥ 400 lines in a turn), bare "ok" after
+  ≥ 200 lines, 3 vague prompts in a row, repeated prompt, pasted secret, risky command, 150+ lines without a test,
+  failed test. Each nudge names its principle and a one-line fix.</li>
+<li><strong>Auto review</strong> at a set time (default 18:30) with the local reviewer.</li>
+<li><strong>Editor signals</strong> (opt-in): view and hand-edit events, paths and counts only, written to <code>~/.hindsight/editor/</code>.</li>
+</ul>
+<h2 id="14-dashboard">14. Dashboard</h2>
+<p><code>hindsight serve</code> → <code>127.0.0.1:8765</code>, a single page (<code>hindsight/web/index.html</code>, no framework, no external
+requests). Left sidebar (collapsible): <strong>Overview</strong> (project dropdown, score, why this score, score over time, skills
+radar, day reports, agent rules), <strong>Insights</strong> (Ask, the five areas with weekly mini charts, recurring mistakes, days
+with tests, projects; each ClickHouse query viewable) and <strong>Model evals</strong> (both graders, the SQL model in its own
+section). JSON API: <a href="api.html">api.md</a>.</p>
+<h2 id="15-voice-gradium">15. Voice (Gradium)</h2>
+<ul>
+<li><strong>Speech-to-text, live</strong>: the browser captures the microphone at 24 kHz, converts to 16-bit PCM and posts 250 ms
+  chunks to <code>/api/listen/chunk</code>; the server holds one WebSocket per question to Gradium's streaming STT
+  (<code>wss://api.gradium.ai/api/speech/asr</code>, <code>x-api-key</code> from <code>.env</code>) and returns the words so far, so they appear in the
+  box while you speak. A 1.6 s pause or a click ends the question. Limits: 30 s per question, sessions expire after
+  60 s, at most 4 open. The key never reaches the browser.</li>
+<li><strong>Text-to-speech</strong>: Gradium (<code>/speech/tts</code>) when online; offline the browser's built-in Mac voice reads the answer.</li>
+<li>Offline, typing works and answers stay local; only speaking a question needs the internet.</li>
+</ul>
+<h2 id="16-login-vonage">16. Login (Vonage)</h2>
+<p>Optional 2-step lock (<code>hindsight lock on</code>): password (scrypt, n 2¹⁴, r 8, p 1, salted) then a 6-digit SMS code by
+<strong>Vonage Verify v2</strong>. A session is a random 256-bit token in an <code>HttpOnly; SameSite=Strict</code> cookie, valid 12 h; only
+its SHA-256 is stored (<code>data/sessions.json</code>, mode 600), so a server restart keeps you logged in. If Vonage reports a
+code still pending (409), the stale request is cancelled and a new code sent. 5 wrong passwords per 10 minutes, 3 code
+tries.</p>
+<h2 id="17-security">17. Security</h2>
+<p>See <a href="security.html">SECURITY.md</a>. In short: listeners on 127.0.0.1 only and a Host allow-list (DNS rebinding);
+same-origin checks on every POST; CSP with a per-page nonce, <code>X-Frame-Options: DENY</code>, <code>nosniff</code>, <code>no-referrer</code>; all
+file I/O through <code>safe_io</code> allow-lists; parameterised ClickHouse queries and the guarded read-only path for model SQL;
+redaction before any text leaves the machine; pinned dependencies and Hugging Face revisions; bandit, semgrep and
+pip-audit clean; Aikido findings fixed.</p>
+<h2 id="18-what-runs-where">18. What runs where</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Where</th>
+<th>Internet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reading logs, findings, packets, reviews, scores, dashboard, VS Code, Ask (typed), ClickHouse</td>
+<td>your Mac</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Speaking a question / Gradium voice</td>
+<td>Gradium</td>
+<td>yes, optional</td>
+</tr>
+<tr>
+<td>First login of each 12 h</td>
+<td>Vonage</td>
+<td>yes, optional</td>
+</tr>
+<tr>
+<td>Answer key and synthetic days</td>
+<td>Nebius (DeepSeek)</td>
+<td>build time only</td>
+</tr>
+<tr>
+<td>Training data and fine-tuning</td>
+<td>distil labs (GLM-5.3)</td>
+<td>build time only</td>
+</tr>
+<tr>
+<td>Downloading base weights and adapters</td>
+<td>Hugging Face, distil labs</td>
+<td>once</td>
+</tr>
+</tbody>
+</table>
+<div class="foot">Hindsight · Big Berlin Hack 2026 · distil labs <i>Going Offline</i> track · <a href="https://github.com/Fender2003/BigBerlinHack">source on GitHub</a></div>
+</article></main></body></html>

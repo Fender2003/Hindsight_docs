@@ -1,0 +1,190 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Features · Hindsight docs</title><meta name="description" content="Hindsight: a private, offline coach for how you work with AI coding agents.">
+<style>
+:root { --bg: #fdfaf6; --panel: #fff; --soft: #f5efe8; --ink: #2d2a27; --muted: #7a726a; --line: #efe6dc;
+  --accent: #c8784a; --accent-soft: #fbeee4; --code: #f6f0e9; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #161719; --panel: #1c1d20; --soft: #1f2023; --ink: #e6e6e8;
+  --muted: #9c9ea5; --line: #2a2b2f; --accent: #d9a27c; --accent-soft: #2e2621; --code: #222326; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+.side { position: fixed; inset: 0 auto 0 0; width: 250px; padding: 22px 14px; border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; padding: 0 8px 18px; color: var(--ink); text-decoration: none; }
+.logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); display: grid; place-items: center; }
+.side nav a { display: block; padding: 7px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
+.side nav a:hover { background: var(--soft); color: var(--ink); }
+.side nav a.on { background: var(--accent-soft); color: var(--accent); }
+.side .ext { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+main { margin-left: 250px; padding: 48px 48px 96px; }
+article { max-width: 860px; margin: 0 auto; }
+h1 { font-size: 40px; letter-spacing: -.03em; line-height: 1.1; margin: 0 0 18px; }
+h2 { font-size: 25px; letter-spacing: -.02em; margin: 44px 0 12px; padding-top: 6px; }
+h3 { font-size: 19px; margin: 30px 0 8px; }
+a { color: var(--accent); }
+p, li { color: var(--ink); }
+code { font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code); padding: 16px 18px; border-radius: 12px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 13px; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 14.5px; display: block; overflow-x: auto; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+blockquote { margin: 16px 0; padding: 10px 16px; background: var(--soft); border-radius: 10px; }
+.foot { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.menu { display: none; }
+@media (max-width: 860px) { .side { position: static; width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { margin-left: 0; padding: 28px 18px 64px; } h1 { font-size: 32px; } }
+</style></head><body>
+<aside class="side"><a class="brand" href="index.html"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--accent)"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>Hindsight</a>
+<nav><a href="index.html" class="">Overview</a><a href="getting-started.html" class="">Getting started</a><a href="features.html" class="on">Features</a><a href="architecture.html" class="">Architecture</a><a href="internals.html" class="">Engineering deep dive</a><a href="model.html" class="">Model &amp; evaluation</a><a href="integrations.html" class="">Integrations</a><a href="cli.html" class="">CLI reference</a><a href="api.html" class="">HTTP API</a><a href="configuration.html" class="">Configuration</a><a href="security.html" class="">Security &amp; privacy</a><a href="faq.html" class="">FAQ</a><a href="runs.html" class="">Training runs</a><a href="demo.html" class="">Demo script</a><div class="ext"><a href="https://github.com/Fender2003/BigBerlinHack">GitHub repository ↗</a></div></nav></aside>
+<main><article><h1 id="features">Features</h1>
+<ul>
+<li><a href="#daily-review">Daily review</a> · <a href="#how-a-day-is-judged">How a day is judged</a></li>
+<li><a href="#vs-code-extension">VS Code extension</a>: today's panel, live nudges, automatic review, editor signals</li>
+<li><a href="#dashboard">Dashboard</a></li>
+<li><a href="#agent-rules">Agent rules</a></li>
+<li><a href="#weekly-report">Weekly report</a></li>
+<li><a href="#ask-your-history">Ask your history</a> (Gradium + ClickHouse)</li>
+<li><a href="#insights">Insights</a> (ClickHouse)</li>
+<li><a href="#2-step-lock">2-step lock</a> (Vonage)</li>
+</ul>
+<h2 id="daily-review">Daily review</h2>
+<p>A review covers <strong>one project on one day</strong>: all Claude Code and Codex sessions whose working folder is that project,
+split by local date. It contains:</p>
+<ul>
+<li>a <strong>day score</strong> 0-100 (the average of the scored areas × 20)</li>
+<li>up to five <strong>area scores</strong> 1-5, each with the principle it is judged on, a one-line reason and a <strong>verbatim quote</strong></li>
+<li>a 2-3 sentence <strong>summary</strong> (what was built, its state, what needs attention)</li>
+<li>up to two <strong>moments</strong> (a strength or a risk, with a quote)</li>
+<li>the rule-based <strong>findings</strong> of the day (+ good / − to improve)</li>
+</ul>
+<p>Run it with <code>hindsight review</code>, the ✨ button in VS Code, or let the automatic review do it at 18:30.</p>
+<h2 id="how-a-day-is-judged">How a day is judged</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Principles</th>
+<th>1 means</th>
+<th>5 means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Prompt craft</strong></td>
+<td>Clear and direct · Give context · Acceptance criteria · Examples · Steer with reasons</td>
+<td>the agent must guess</td>
+<td>precise goals, constraints, context, examples</td>
+</tr>
+<tr>
+<td><strong>Design</strong></td>
+<td>Plan first · Modular design · Small changes · Own the architecture</td>
+<td>fragile design accepted unquestioned</td>
+<td>planned, reviewable steps, deliberate structure</td>
+</tr>
+<tr>
+<td><strong>Debugging</strong></td>
+<td>Reproduce first · Evidence first · Hypothesis-driven · Root cause</td>
+<td>blind "fix it" loops</td>
+<td>exact errors, hypotheses, root-cause fixes</td>
+</tr>
+<tr>
+<td><strong>Verification</strong></td>
+<td>Test-first · Give the agent a check to run · Own the output · Independent review · Finish green</td>
+<td>no or hollow checks</td>
+<td>tests that cover the change, green at the end</td>
+</tr>
+<tr>
+<td><strong>Security</strong></td>
+<td>No secrets · Least privilege · Validate untrusted input · Safe commands</td>
+<td>secrets pasted, risky commands</td>
+<td>threats considered, safe defaults</td>
+</tr>
+</tbody>
+</table>
+<p>Sources: Anthropic's Claude Code best practices and common workflows, <em>Claude Code in Action</em>, and Anthropic's prompt
+engineering guide (links in <code>hindsight/schema.py</code>).</p>
+<p><strong>Rules (measured, no model)</strong> produce findings such as: test run passed/failed, last test run of the day failed,
+N lines changed with no test run, risky command (<code>rm -rf</code>, force push, <code>reset --hard</code>, <code>curl | sh</code>, <code>--no-verify</code>,
+<code>DROP TABLE</code>), secret pasted into a prompt, vague "fix it" prompts and fix loops, detailed prompt with acceptance
+criteria, shared error output, asked for a plan / used plan mode, agent asked clarifying questions, one turn changed
+400+ lines, a 200+ line change accepted with a bare "ok", repeated prompt, screenshot attached, correction with a
+reason, CLAUDE.md / AGENTS.md updated, test written before code, independent review requested, and (opt-in) files the
+agent changed that you never opened. They also decide which areas the day gives evidence for (<strong>SCORE ONLY</strong>).</p>
+<p><strong>The model</strong> reads the facts and the day summary, scores the allowed areas, names the principle, and quotes the
+evidence. <strong>Code then checks the contract</strong>: scores on areas outside SCORE ONLY and scores whose quote is not found
+word for word are dropped.</p>
+<h2 id="vs-code-extension">VS Code extension</h2>
+<p>Click the eye icon in the activity bar to open <strong>Hindsight: Today</strong>.</p>
+<ul>
+<li><strong>Project picker</strong>: your chosen projects (shared with the dashboard); defaults to the open folder.</li>
+<li><strong>Score card</strong>: day score ring, project and day, a two-line summary (click to expand).</li>
+<li><strong>Areas</strong>: compact bars; click an area to see the principle, reason and quote.</li>
+<li><strong>To improve / Going well</strong>: the top findings, grouped with counts.</li>
+<li><strong>Toolbar</strong>: ✨ review today with the local model · 📅 your week · ☑ agent rules · 📊 open dashboard · ⟳ refresh
+  (re-reads stored reviews, no model).</li>
+<li><strong>Status bar</strong>: today's day score.</li>
+</ul>
+<p><strong>Settings</strong> (bottom of the panel):</p>
+<ul>
+<li><strong>Live nudges</strong> (on by default). The extension follows your Claude Code / Codex logs for the open folder as they are
+  written and warns you in the moment: a 400-line edit in one turn, a 200-line change accepted with "ok", a third vague
+  "fix it", a secret in a prompt, a risky command, 150 lines changed with no test run, a failing test, a repeated
+  prompt. Each nudge names its principle, with <strong>Why?</strong> and <strong>Mute 1h</strong>. Offline, no model.</li>
+<li><strong>Auto review</strong> (on, 18:30 by default, setting <code>hindsight.autoReviewTime</code>). Reviews today's work in the open
+  project with the local model and shows the day score and what to focus on. If the model is not running it tells
+  you how to start it.</li>
+<li><strong>Editor signals</strong> (opt-in). Logs which files you open and for how long, which you edit by hand, and the editor's
+  error count: paths and counts only, to <code>~/.hindsight/editor/</code>. Reviews then know whether you opened what the agent
+  changed.</li>
+</ul>
+<h2 id="dashboard">Dashboard</h2>
+<p><code>hindsight serve</code>, then http://127.0.0.1:8765 (local only; optional 2-step lock).</p>
+<p>Left sidebar (collapses to icons):</p>
+<ul>
+<li><strong>Overview</strong>: pick a project; its score, <em>Why this score</em> (top mistakes and good habits from the rule findings, plus
+  one tip), score over time, skills radar, day reports (open in a side drawer, ← → keys), agent rules.</li>
+<li><strong>Insights</strong>: <em>Ask your history</em> (typed or spoken), each area's average and direction, the per-area chart, recurring
+  mistakes, days with tests, projects. ClickHouse queries, each with its SQL.</li>
+<li><strong>Model evals</strong>: base vs fine-tuned (distil labs judge and our offline check); the SQL model in its own section.</li>
+<li><strong>Theme</strong>: Auto / Light / Dark.</li>
+</ul>
+<h2 id="agent-rules">Agent rules</h2>
+<p>Hindsight turns your recurring mistakes in a project into short working agreements for the agent and, on your
+confirmation, writes them into that project's <code>CLAUDE.md</code> (Claude Code) or <code>AGENTS.md</code> (Codex), the files the agent
+reads at the start of every session. Examples:</p>
+<ul>
+<li><em>Before saying a task is done, run <code>uv run pytest -q</code> and show me the result. Never finish with failing tests.</em></li>
+<li><em>Keep changes small: propose a short plan first, then change one or two files per step and stop for my review.</em></li>
+<li><em>Before running destructive commands (rm -rf, git push --force, ...), show the command and wait for my OK.</em></li>
+</ul>
+<p>The project's real test command is detected from your sessions. Rules go into a marked block
+(<code>&lt;!-- hindsight:rules:start --&gt;</code> ... <code>end --&gt;</code>) that is replaced on the next update; the rest of the file is never
+touched. Use it from VS Code (☑), the dashboard card, or <code>hindsight rules --project NAME [--apply]</code>.
+Rule definitions: <code>hindsight/agent_rules.py</code> (<code>RULES</code>).</p>
+<h2 id="weekly-report">Weekly report</h2>
+<p>The last 7 days compared with the 7 before, for your chosen projects: week score and trend, prompts / lines / test
+runs, a day-by-day chart, the five areas this week vs last, the top 3 things you are lacking (each with a fix) and the
+riskiest moment quoted, the top habits and the best moment, projects of the week, best day, and one measurable goal.
+Opens as a page in VS Code (📅) or <code>hindsight digest</code>. Offered once a week in VS Code.</p>
+<h2 id="ask-your-history">Ask your history</h2>
+<p>Dashboard → <strong>🎙 Ask your history</strong> or the Ask bar on the Insights tab (or <code>hindsight ask "..."</code>). Type, or click 🎙 and
+speak: your words appear in the box <strong>while you talk</strong> (Gradium streaming speech-to-text, relayed by <code>hindsight serve</code>
+so the key never reaches the browser); a short pause or a second click asks the question. A fine-tuned <strong>Qwen3.5-0.8B</strong> on this Mac (<code>127.0.0.1:8082</code>) writes one ClickHouse query; it runs
+read-only over your history; you get a one-line answer (spoken by Gradium), a small result table and the SQL.</p>
+<p>Examples: "which project did I break the most commands in?", "how many lines did I change in BigBerlinHack?",
+"when did I last run a risky command?", "avg security per month", "days I changed code but ran no tests",
+"which weekday do I score worst on?", "top 3 mistakes".</p>
+<p>Safety: the query must be a single SELECT over <code>reviews</code> / <code>findings</code> (no writes, no other tables, no file/url
+functions, no SETTINGS); ClickHouse runs it read-only with a 200-row, 5-second cap. If the model is off, or its query
+is refused or fails, Ask falls back to fixed template queries, then to the rule-based coach.
+Model and evaluation: <a href="model.html#ask-your-history-the-sql-model">model.md</a>.</p>
+<h2 id="insights">Insights</h2>
+<p>Dashboard → <strong>Insights</strong>, powered by an embedded ClickHouse (chDB): recurring mistakes, best weekday, day score by
+week, testing habit by month, project leaderboard, each card with its SQL. From the terminal:</p>
+<pre><code class="language-bash">hindsight sql &quot;SELECT kind, count() AS times FROM findings WHERE positive = 0 GROUP BY kind ORDER BY times DESC LIMIT 5&quot;
+</code></pre>
+<h2 id="2-step-lock">2-step lock</h2>
+<p>The dashboard shows your prompts and habits, so it can be locked: password, then a 6-digit code sent by SMS through
+Vonage Verify, then a 12-hour session. <code>hindsight lock setup | on | off | status</code>. Details in
+<a href="integrations.html#vonage-verify">integrations.md</a>.</p>
+<div class="foot">Hindsight · Big Berlin Hack 2026 · distil labs <i>Going Offline</i> track · <a href="https://github.com/Fender2003/BigBerlinHack">source on GitHub</a></div>
+</article></main></body></html>

@@ -1,0 +1,220 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training runs · Hindsight docs</title><meta name="description" content="Hindsight: a private, offline coach for how you work with AI coding agents.">
+<style>
+:root { --bg: #fdfaf6; --panel: #fff; --soft: #f5efe8; --ink: #2d2a27; --muted: #7a726a; --line: #efe6dc;
+  --accent: #c8784a; --accent-soft: #fbeee4; --code: #f6f0e9; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #161719; --panel: #1c1d20; --soft: #1f2023; --ink: #e6e6e8;
+  --muted: #9c9ea5; --line: #2a2b2f; --accent: #d9a27c; --accent-soft: #2e2621; --code: #222326; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+.side { position: fixed; inset: 0 auto 0 0; width: 250px; padding: 22px 14px; border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; padding: 0 8px 18px; color: var(--ink); text-decoration: none; }
+.logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); display: grid; place-items: center; }
+.side nav a { display: block; padding: 7px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
+.side nav a:hover { background: var(--soft); color: var(--ink); }
+.side nav a.on { background: var(--accent-soft); color: var(--accent); }
+.side .ext { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+main { margin-left: 250px; padding: 48px 48px 96px; }
+article { max-width: 860px; margin: 0 auto; }
+h1 { font-size: 40px; letter-spacing: -.03em; line-height: 1.1; margin: 0 0 18px; }
+h2 { font-size: 25px; letter-spacing: -.02em; margin: 44px 0 12px; padding-top: 6px; }
+h3 { font-size: 19px; margin: 30px 0 8px; }
+a { color: var(--accent); }
+p, li { color: var(--ink); }
+code { font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code); padding: 16px 18px; border-radius: 12px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 13px; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 14.5px; display: block; overflow-x: auto; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+blockquote { margin: 16px 0; padding: 10px 16px; background: var(--soft); border-radius: 10px; }
+.foot { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.menu { display: none; }
+@media (max-width: 860px) { .side { position: static; width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { margin-left: 0; padding: 28px 18px 64px; } h1 { font-size: 32px; } }
+</style></head><body>
+<aside class="side"><a class="brand" href="index.html"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--accent)"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>Hindsight</a>
+<nav><a href="index.html" class="">Overview</a><a href="getting-started.html" class="">Getting started</a><a href="features.html" class="">Features</a><a href="architecture.html" class="">Architecture</a><a href="internals.html" class="">Engineering deep dive</a><a href="model.html" class="">Model &amp; evaluation</a><a href="integrations.html" class="">Integrations</a><a href="cli.html" class="">CLI reference</a><a href="api.html" class="">HTTP API</a><a href="configuration.html" class="">Configuration</a><a href="security.html" class="">Security &amp; privacy</a><a href="faq.html" class="">FAQ</a><a href="runs.html" class="on">Training runs</a><a href="demo.html" class="">Demo script</a><div class="ext"><a href="https://github.com/Fender2003/BigBerlinHack">GitHub repository ↗</a></div></nav></aside>
+<main><article><h1 id="distil-labs-runs">distil labs runs</h1>
+<table>
+<thead>
+<tr>
+<th>when (UTC+1)</th>
+<th>what</th>
+<th>id</th>
+<th>notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-28 12:40</td>
+<td>seed dataset upload</td>
+<td><code>2144840c-0f3a-4f23-996d-0c3d8121c765</code></td>
+<td>98 train / 53 test (79 real + 75 synthetic packets, teacher DeepSeek-V4-Pro)</td>
+</tr>
+<tr>
+<td>2026-11-28 12:45</td>
+<td>synthetic train data (3000 target, GLM-5.3-flash)</td>
+<td><code>9bd1dcd2-1377-4da4-9317-327e10916b92</code></td>
+<td>est. $13.39</td>
+</tr>
+<tr>
+<td>2026-11-28 13:13</td>
+<td>synthetic train data (2500 target, GLM-5.3 full)</td>
+<td><code>21bc67c3-79d2-467b-84a1-2540f8c725e6</code></td>
+<td>cancelled: ~3 rows/min, would take ~12 h</td>
+</tr>
+<tr>
+<td>2026-11-28 13:31</td>
+<td>synthetic train data (1000 target, GLM-5.3 full)</td>
+<td><code>83a66ce4-429d-4d20-b914-0e550e0d86a7</code></td>
+<td>est. $34.33, config <code>distil/config.glm53.yaml</code></td>
+</tr>
+<tr>
+<td>2026-11-28 13:50</td>
+<td>training #1: Qwen3.5-2B on flash synthgen</td>
+<td><code>d53bf9b3-dfcb-4d21-a40e-87299fe4dbfc</code></td>
+<td>est. $4.44, 17.7M SFT tokens</td>
+</tr>
+<tr>
+<td>2026-11-28 14:05</td>
+<td>cancelled GLM-5.3 1000-row batch (old rubric)</td>
+<td><code>83a66ce4-429d-4d20-b914-0e550e0d86a7</code></td>
+<td>rubric v2 replaces it</td>
+</tr>
+<tr>
+<td>2026-11-28 14:40</td>
+<td><strong>rubric v2</strong> seed dataset</td>
+<td><code>905d68f4-67c3-40bd-8849-c725f1abe2c6</code></td>
+<td>103 train / 56 test (80 real + 80 synthetic, teacher DeepSeek-V4-Pro); teacher self-check useful 1.0</td>
+</tr>
+<tr>
+<td>2026-11-28 14:41</td>
+<td>v2 synthgen, 3000 rows, GLM-5.3-flash</td>
+<td><code>d4aab3c9-9cc7-4895-ac5e-e5fcd0d4be99</code></td>
+<td>→ training #2</td>
+</tr>
+<tr>
+<td>2026-11-28 14:41</td>
+<td>v2 synthgen, 1000 rows, GLM-5.3</td>
+<td><code>dce8ba50-7ea1-4634-b1a4-8af07940b4b6</code></td>
+<td>→ training #3</td>
+</tr>
+<tr>
+<td>2026-11-28 14:39</td>
+<td>training #1 (rubric v1, flash data) finished</td>
+<td><code>d53bf9b3-dfcb-4d21-a40e-87299fe4dbfc</code></td>
+<td>distil judge: base 1.9% → tuned 64.2% (reference-free 3.8% → 73.6%); adapter downloaded</td>
+</tr>
+<tr>
+<td>2026-11-28 14:43</td>
+<td>cancelled both v2 batches (inside the 30-min refund window)</td>
+<td><code>d4aab3c9…</code>, <code>dce8ba50…</code></td>
+<td>switching to the distil-labs/hackathon playbook settings</td>
+</tr>
+<tr>
+<td>2026-11-28 14:43</td>
+<td><strong>hackathon config</strong> synthgen, 1500 rows, GLM-5.3, 32 parallel, validator + 3 mutators</td>
+<td><code>7becbb7e-d566-4ad3-bfb7-45d051200fac</code></td>
+<td>est. $50.89 → trains 2B and 4B at once (2 epochs, 4x4, lr 2e-4)</td>
+</tr>
+<tr>
+<td>2026-11-28 14:43</td>
+<td>teacher evaluation x2 (noise check) on rubric-v2 seed</td>
+<td><code>60f88693-7993-4bd5-abd9-d715e4b7fd7d</code>, <code>cf2e8096-23e1-4736-babf-86b011556536</code></td>
+<td>est. $1.01 each</td>
+</tr>
+<tr>
+<td>2026-11-28 18:31</td>
+<td>hackathon synthgen finished: 1509 rows</td>
+<td><code>7becbb7e-d566-4ad3-bfb7-45d051200fac</code></td>
+<td></td>
+</tr>
+<tr>
+<td>2026-11-28 18:31</td>
+<td><strong>training #2: Qwen3.5-2B</strong> (2 epochs, 4x4, lr 2e-4)</td>
+<td><code>7f6476ba-5bd9-42e5-ae3b-3454c79903d2</code></td>
+<td></td>
+</tr>
+<tr>
+<td>2026-11-28 18:31</td>
+<td><strong>training #3: Qwen3.5-4B</strong> (same data/settings)</td>
+<td><code>22b4a29a-9fb5-4c0c-af35-2523a1dee259</code></td>
+<td></td>
+</tr>
+<tr>
+<td>2026-11-28 19:01</td>
+<td>cancelled #2/#3: stuck on distil's launcher ("Lost the SkyPilot API server") for 30 min; distil team said retry</td>
+<td><code>7f6476ba…</code>, <code>22b4a29a…</code></td>
+<td></td>
+</tr>
+<tr>
+<td>2026-11-28 19:02</td>
+<td><strong>training #2 retry: Qwen3.5-2B</strong></td>
+<td><code>8895678e-0cb9-41c6-85c9-88db45b66958</code></td>
+<td></td>
+</tr>
+<tr>
+<td>2026-11-28 19:02</td>
+<td><strong>training #3 retry: Qwen3.5-4B</strong></td>
+<td><code>5a743bf6-5b0d-44ba-996f-54d9dfc14ce9</code></td>
+<td></td>
+</tr>
+<tr>
+<td>2026-11-28 20:39</td>
+<td>retry #2 after distil fixed their launcher</td>
+<td>2B <code>bd604edb-48bf-4ae4-a641-e0774c8496a8</code>, 4B <code>525c0cb8-1369-4bbe-b100-9accb3e0d2df</code></td>
+<td></td>
+</tr>
+<tr>
+<td>2026-11-28 21:31</td>
+<td>retry #3 after distil fixed their launcher config</td>
+<td>2B <code>7167b0c2-8ec4-4f2a-9111-e0187700fd8e</code>, 4B <code>89c0ae4e-6da7-43aa-8d0a-c70403354dbe</code></td>
+<td></td>
+</tr>
+<tr>
+<td>2026-11-28 22:15</td>
+<td>extra 2B (backup, same data/config; the two above stay queued)</td>
+<td><code>d4d48700-acb2-4cef-b0e2-28e97e0fab7a</code></td>
+<td></td>
+</tr>
+<tr>
+<td>2026-11-28 23:23</td>
+<td>4B failed: CUDA OOM (batch 4x4, long rows); retried with 2x8 + memory_optimized_training</td>
+<td><code>349c992f-4302-416d-9401-bc18f86ad8cc</code></td>
+<td></td>
+</tr>
+<tr>
+<td>2026-11-28 23:31</td>
+<td><strong>training #2 (2B backup) SUCCESS: shipped</strong></td>
+<td><code>d4d48700-acb2-4cef-b0e2-28e97e0fab7a</code></td>
+<td>distil judge 0% -&gt; 30%; offline useful 77%, principle-named reasons 52/56</td>
+</tr>
+<tr>
+<td>2026-11-28 23:53</td>
+<td><strong>training #3 (4B, memory-safe retry) SUCCESS</strong></td>
+<td><code>349c992f-4302-416d-9401-bc18f86ad8cc</code></td>
+<td>distil judge 3.6% -&gt; 71.4% (teacher 50-54%)</td>
+</tr>
+<tr>
+<td>2026-11-28 23:58</td>
+<td>2B (first of the two 2B runs) SUCCESS</td>
+<td><code>7167b0c2-8ec4-4f2a-9111-e0187700fd8e</code></td>
+<td>see distil judge in runs/distil.json</td>
+</tr>
+<tr>
+<td>2026-11-29 01:46</td>
+<td><strong>final offline evals</strong> (56 held-out days, our check)</td>
+<td>4B <code>349c992f…</code>, 2B <code>7167b0c2…</code></td>
+<td>4B 87% useful (teacher 89%), 2B 75%; 2B <code>7167b0c2</code> kept (distil judge 50% vs 30.4% for <code>d4d48700</code>)</td>
+</tr>
+<tr>
+<td>2026-11-29 03:55</td>
+<td><strong>SQL model (Ask your history), Qwen3.5-0.8B</strong></td>
+<td><code>0a6c96cc-6f56-42df-922c-17e53e9a7a3c</code></td>
+<td>distil judge 3.3% -&gt; 80.0%; execution match on our history 3.3% -&gt; 83.3%</td>
+</tr>
+</tbody>
+</table>
+<div class="foot">Hindsight · Big Berlin Hack 2026 · distil labs <i>Going Offline</i> track · <a href="https://github.com/Fender2003/BigBerlinHack">source on GitHub</a></div>
+</article></main></body></html>

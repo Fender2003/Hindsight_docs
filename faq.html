@@ -1,0 +1,75 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAQ · Hindsight docs</title><meta name="description" content="Hindsight: a private, offline coach for how you work with AI coding agents.">
+<style>
+:root { --bg: #fdfaf6; --panel: #fff; --soft: #f5efe8; --ink: #2d2a27; --muted: #7a726a; --line: #efe6dc;
+  --accent: #c8784a; --accent-soft: #fbeee4; --code: #f6f0e9; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #161719; --panel: #1c1d20; --soft: #1f2023; --ink: #e6e6e8;
+  --muted: #9c9ea5; --line: #2a2b2f; --accent: #d9a27c; --accent-soft: #2e2621; --code: #222326; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+.side { position: fixed; inset: 0 auto 0 0; width: 250px; padding: 22px 14px; border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; padding: 0 8px 18px; color: var(--ink); text-decoration: none; }
+.logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); display: grid; place-items: center; }
+.side nav a { display: block; padding: 7px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
+.side nav a:hover { background: var(--soft); color: var(--ink); }
+.side nav a.on { background: var(--accent-soft); color: var(--accent); }
+.side .ext { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+main { margin-left: 250px; padding: 48px 48px 96px; }
+article { max-width: 860px; margin: 0 auto; }
+h1 { font-size: 40px; letter-spacing: -.03em; line-height: 1.1; margin: 0 0 18px; }
+h2 { font-size: 25px; letter-spacing: -.02em; margin: 44px 0 12px; padding-top: 6px; }
+h3 { font-size: 19px; margin: 30px 0 8px; }
+a { color: var(--accent); }
+p, li { color: var(--ink); }
+code { font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code); padding: 16px 18px; border-radius: 12px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 13px; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 14.5px; display: block; overflow-x: auto; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+blockquote { margin: 16px 0; padding: 10px 16px; background: var(--soft); border-radius: 10px; }
+.foot { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.menu { display: none; }
+@media (max-width: 860px) { .side { position: static; width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { margin-left: 0; padding: 28px 18px 64px; } h1 { font-size: 32px; } }
+</style></head><body>
+<aside class="side"><a class="brand" href="index.html"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--accent)"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>Hindsight</a>
+<nav><a href="index.html" class="">Overview</a><a href="getting-started.html" class="">Getting started</a><a href="features.html" class="">Features</a><a href="architecture.html" class="">Architecture</a><a href="internals.html" class="">Engineering deep dive</a><a href="model.html" class="">Model &amp; evaluation</a><a href="integrations.html" class="">Integrations</a><a href="cli.html" class="">CLI reference</a><a href="api.html" class="">HTTP API</a><a href="configuration.html" class="">Configuration</a><a href="security.html" class="">Security &amp; privacy</a><a href="faq.html" class="on">FAQ</a><a href="runs.html" class="">Training runs</a><a href="demo.html" class="">Demo script</a><div class="ext"><a href="https://github.com/Fender2003/BigBerlinHack">GitHub repository ↗</a></div></nav></aside>
+<main><article><h1 id="faq-troubleshooting">FAQ &amp; troubleshooting</h1>
+<p><strong>Does my code leave my machine?</strong> Not for reviews, the dashboard, analytics or VS Code. Online features are opt-in:
+spoken questions (Gradium gets your question audio and a short answer text), the SMS login (Vonage gets your phone
+number), and training your own model (redacted packets go to the teacher and distil labs).</p>
+<p><strong>Which agents are supported?</strong> Claude Code and Codex (their local JSONL logs). Others need a parser in
+<code>hindsight/ingest/</code>.</p>
+<p><strong>What is a "day"?</strong> One project (the agent's working folder) on one local calendar day (<code>HINDSIGHT_TIMEZONE</code>).</p>
+<p><strong>Why is an area shown as "not scored"?</strong> The day had no evidence for it (e.g. no code changed → no verification
+score). The rules decide this (<code>SCORE ONLY</code>), and the model may not score anything else.</p>
+<p><strong>Why does the model claim it runs in the cloud when I chat with it?</strong> That sentence comes from Qwen's pretraining;
+a model cannot know where it runs. It is fine-tuned for reviews only. Check <code>127.0.0.1:8080</code> with Wi-Fi off.</p>
+<p><strong>"No review stored yet" in VS Code.</strong> Click ✨ (review today) with the local model running, or run
+<code>hindsight review --project &lt;name&gt;</code>.</p>
+<p><strong>"Hindsight review failed: no JSON object".</strong> The model's answer was not valid JSON, usually on very long days.
+Re-run, or review a smaller day; the retrained model handles long days better.</p>
+<p><strong>"Address already in use" when starting the model.</strong> It is already running on that port; use it, or
+<code>pkill -f mlx_lm.server</code> first.</p>
+<p><strong>The dashboard asks for a password.</strong> The 2-step lock is on (<code>hindsight lock status</code>); <code>hindsight lock off</code> disables it.</p>
+<p><strong>The VS Code icon is missing.</strong> Reload the window (Cmd+Shift+P → Developer: Reload Window); right-click the
+activity bar and make sure <em>Hindsight</em> is ticked; or run <em>Hindsight: Show today's review</em>.</p>
+<p><strong>A file write is flagged as a risky command.</strong> Fixed: heredoc bodies (<code>cat &gt; f &lt;&lt;'EOF' ... EOF</code>) are no longer
+checked as commands. Re-review the day to refresh old findings.</p>
+<p><strong>Can I use a different local model server?</strong> Yes, anything OpenAI-compatible (llama.cpp, vLLM, Ollama's OpenAI
+endpoint): set <code>HINDSIGHT_LOCAL_BASE_URL</code> and <code>HINDSIGHT_LOCAL_MODEL</code>.</p>
+<p><strong>How do I run the tests?</strong> <code>.venv/bin/python -m pytest -q</code> and <code>cd vscode-extension &amp;&amp; npm test</code>.</p>
+<p><strong>Do I have to log in again after a restart?</strong> No. Logins last 12 hours and survive dashboard restarts (only a hash of
+the token is stored in <code>data/sessions.json</code>). Only the first login of each 12 hours needs internet for the SMS code.</p>
+<p><strong>Can I ask by voice offline?</strong> Typing works offline and answers stay local. Speaking a question uses Gradium's
+streaming speech-to-text, so it needs the internet; the answer is still read aloud offline by the Mac's voice.</p>
+<p><strong>Why did Ask give a general answer to my question?</strong> The SQL model handles one-table questions well (scores, a
+project, a habit, an activity, a time range, a ranking). Questions that need a join or a subquery fall back to the
+built-in queries. <code>logs/ask.jsonl</code> shows what the model wrote and why it fell back.</p>
+<p><strong>Why are some old projects missing?</strong> Claude Code deletes session logs older than 30 days by default
+(<code>cleanupPeriodDays</code> in <code>~/.claude/settings.json</code>); Hindsight can only review logs that are still on disk.</p>
+<p><strong>How do I prove it runs locally?</strong> Run <code>scripts/watch_local.sh</code>: it shows the Wi-Fi state, the model servers
+listening on 127.0.0.1 only, and every model call as it happens.</p>
+<div class="foot">Hindsight · Big Berlin Hack 2026 · distil labs <i>Going Offline</i> track · <a href="https://github.com/Fender2003/BigBerlinHack">source on GitHub</a></div>
+</article></main></body></html>

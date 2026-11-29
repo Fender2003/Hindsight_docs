@@ -1,0 +1,99 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started · Hindsight docs</title><meta name="description" content="Hindsight: a private, offline coach for how you work with AI coding agents.">
+<style>
+:root { --bg: #fdfaf6; --panel: #fff; --soft: #f5efe8; --ink: #2d2a27; --muted: #7a726a; --line: #efe6dc;
+  --accent: #c8784a; --accent-soft: #fbeee4; --code: #f6f0e9; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #161719; --panel: #1c1d20; --soft: #1f2023; --ink: #e6e6e8;
+  --muted: #9c9ea5; --line: #2a2b2f; --accent: #d9a27c; --accent-soft: #2e2621; --code: #222326; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+.side { position: fixed; inset: 0 auto 0 0; width: 250px; padding: 22px 14px; border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; padding: 0 8px 18px; color: var(--ink); text-decoration: none; }
+.logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); display: grid; place-items: center; }
+.side nav a { display: block; padding: 7px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
+.side nav a:hover { background: var(--soft); color: var(--ink); }
+.side nav a.on { background: var(--accent-soft); color: var(--accent); }
+.side .ext { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+main { margin-left: 250px; padding: 48px 48px 96px; }
+article { max-width: 860px; margin: 0 auto; }
+h1 { font-size: 40px; letter-spacing: -.03em; line-height: 1.1; margin: 0 0 18px; }
+h2 { font-size: 25px; letter-spacing: -.02em; margin: 44px 0 12px; padding-top: 6px; }
+h3 { font-size: 19px; margin: 30px 0 8px; }
+a { color: var(--accent); }
+p, li { color: var(--ink); }
+code { font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code); padding: 16px 18px; border-radius: 12px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 13px; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 14.5px; display: block; overflow-x: auto; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+blockquote { margin: 16px 0; padding: 10px 16px; background: var(--soft); border-radius: 10px; }
+.foot { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.menu { display: none; }
+@media (max-width: 860px) { .side { position: static; width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { margin-left: 0; padding: 28px 18px 64px; } h1 { font-size: 32px; } }
+</style></head><body>
+<aside class="side"><a class="brand" href="index.html"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--accent)"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>Hindsight</a>
+<nav><a href="index.html" class="">Overview</a><a href="getting-started.html" class="on">Getting started</a><a href="features.html" class="">Features</a><a href="architecture.html" class="">Architecture</a><a href="internals.html" class="">Engineering deep dive</a><a href="model.html" class="">Model &amp; evaluation</a><a href="integrations.html" class="">Integrations</a><a href="cli.html" class="">CLI reference</a><a href="api.html" class="">HTTP API</a><a href="configuration.html" class="">Configuration</a><a href="security.html" class="">Security &amp; privacy</a><a href="faq.html" class="">FAQ</a><a href="runs.html" class="">Training runs</a><a href="demo.html" class="">Demo script</a><div class="ext"><a href="https://github.com/Fender2003/BigBerlinHack">GitHub repository ↗</a></div></nav></aside>
+<main><article><h1 id="getting-started">Getting started</h1>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>macOS on Apple silicon (M1 or newer). 8 GB RAM is enough: the 4B uses ~3 GB while running, the 2B lite model ~1 GB.</li>
+<li>Python 3.12 and <a href="https://docs.astral.sh/uv/">uv</a>.</li>
+<li>Sessions from <strong>Claude Code</strong> (<code>~/.claude/projects</code>) and/or <strong>Codex</strong> (<code>~/.codex/sessions</code>) on this machine.</li>
+<li>About 3 GB of free disk for the base model and adapter.</li>
+<li>Optional: VS Code, a distil labs account (to train your own model), Gradium / Vonage keys (voice, 2-step login).</li>
+</ul>
+<h2 id="1-install">1. Install</h2>
+<pre><code class="language-bash">git clone https://github.com/Fender2003/BigBerlinHack.git &amp;&amp; cd BigBerlinHack
+uv venv &amp;&amp; uv pip install -e &quot;.[dev,analytics,voice,local]&quot;
+cp .env.example .env
+</code></pre>
+<p>Extras: <code>analytics</code> installs chDB (embedded ClickHouse) for Insights; <code>local</code> installs MLX and the tools to convert
+the fine-tuned adapter. Pinned versions are in <code>requirements.txt</code> and <code>requirements-local.txt</code>.</p>
+<h2 id="2-get-the-models-once-online">2. Get the models (once, online)</h2>
+<pre><code class="language-bash"># the fine-tuned reviewers: download the LoRA adapters from distil labs, convert them for MLX,
+# and fetch the pinned 4-bit base for each
+distil auth                                                                       # sign in to distil labs (browser)
+scripts/install_tuned.sh 349c992f-4302-416d-9401-bc18f86ad8cc hindsight-4b 4b     # best, ~3 GB RAM
+scripts/install_tuned.sh 7167b0c2-8ec4-4f2a-9111-e0187700fd8e hindsight-2b 2b     # lite, ~1 GB RAM
+scripts/install_tuned.sh 0a6c96cc-6f56-42df-922c-17e53e9a7a3c sql-0.8b sql      # Ask your history SQL model, ~1 GB
+</code></pre>
+<p>The adapter is applied on top of the 4-bit base at load time, so no full-size merge is needed (see
+<a href="model.html#local-inference">model.md</a>).</p>
+<h2 id="3-start-the-model-and-review-a-day">3. Start the model and review a day</h2>
+<pre><code class="language-bash">.venv/bin/hindsight model 4b                                     # 127.0.0.1:8080, keeps running (or: model 2b)
+.venv/bin/hindsight days                                         # list your recent project-days
+.venv/bin/hindsight review                                       # review the latest one
+.venv/bin/hindsight review --project myapp --day 2026-11-27      # a specific day
+.venv/bin/hindsight review --last 10                             # the 10 most recent days
+</code></pre>
+<p>Reviews are saved to <code>data/reviews.jsonl</code> and appear in the dashboard and VS Code.</p>
+<h2 id="4-open-the-dashboard">4. Open the dashboard</h2>
+<pre><code class="language-bash">.venv/bin/hindsight serve      # http://127.0.0.1:8765 (also starts the SQL model on :8082)
+</code></pre>
+<p>Use <strong>☰ Choose projects</strong> to pick which projects you see. Tabs: <em>Projects</em>, <em>Trends</em> (with the weekly report),
+<em>Insights</em> (ClickHouse), <em>Base vs fine-tuned</em>. The <strong>🎙 Ask your history</strong> button answers questions about your days.</p>
+<h2 id="5-install-the-vs-code-extension">5. Install the VS Code extension</h2>
+<pre><code class="language-bash">code --install-extension vscode-extension/hindsight-review-0.8.1.vsix
+</code></pre>
+<p>Reload VS Code and click the <strong>eye icon</strong> in the activity bar. The toolbar of the <em>Today</em> view has: ✨ review today,
+📅 your week, ☑ agent rules, 📊 dashboard, ⟳ refresh. Switches for live nudges, the automatic review and editor
+signals are under <strong>Settings</strong> at the bottom of the panel. See <a href="features.html#vs-code-extension">features.md</a>.</p>
+<h2 id="6-go-offline">6. Go offline</h2>
+<p>Turn off Wi-Fi. Reviews (<code>hindsight review</code>, ✨ in VS Code), the dashboard, Insights, agent rules, the weekly report,
+live nudges and typed questions all keep working. Only the optional online features pause: spoken questions (Gradium)
+and the SMS login (Vonage).</p>
+<h2 id="optional-voice-and-2-step-login">Optional: voice and 2-step login</h2>
+<pre><code class="language-bash"># .env
+GRADIUM_API_KEY=...          # studio.gradium.ai, free tier is enough
+VONAGE_API_KEY=...           # dashboard.nexmo.com
+VONAGE_API_SECRET=...
+</code></pre>
+<pre><code class="language-bash">.venv/bin/hindsight lock setup   # dashboard password + phone number; turns the lock on
+</code></pre>
+<h2 id="optional-train-your-own-reviewer">Optional: train your own reviewer</h2>
+<p>See <a href="model.html#training-pipeline">model.md</a>: build packets from your sessions, label them with a teacher, export to
+distil labs, generate synthetic data, train, install.</p>
+<div class="foot">Hindsight · Big Berlin Hack 2026 · distil labs <i>Going Offline</i> track · <a href="https://github.com/Fender2003/BigBerlinHack">source on GitHub</a></div>
+</article></main></body></html>

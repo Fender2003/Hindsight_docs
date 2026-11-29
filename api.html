@@ -1,0 +1,200 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTTP API · Hindsight docs</title><meta name="description" content="Hindsight: a private, offline coach for how you work with AI coding agents.">
+<style>
+:root { --bg: #fdfaf6; --panel: #fff; --soft: #f5efe8; --ink: #2d2a27; --muted: #7a726a; --line: #efe6dc;
+  --accent: #c8784a; --accent-soft: #fbeee4; --code: #f6f0e9; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #161719; --panel: #1c1d20; --soft: #1f2023; --ink: #e6e6e8;
+  --muted: #9c9ea5; --line: #2a2b2f; --accent: #d9a27c; --accent-soft: #2e2621; --code: #222326; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+.side { position: fixed; inset: 0 auto 0 0; width: 250px; padding: 22px 14px; border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; padding: 0 8px 18px; color: var(--ink); text-decoration: none; }
+.logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); display: grid; place-items: center; }
+.side nav a { display: block; padding: 7px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
+.side nav a:hover { background: var(--soft); color: var(--ink); }
+.side nav a.on { background: var(--accent-soft); color: var(--accent); }
+.side .ext { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+main { margin-left: 250px; padding: 48px 48px 96px; }
+article { max-width: 860px; margin: 0 auto; }
+h1 { font-size: 40px; letter-spacing: -.03em; line-height: 1.1; margin: 0 0 18px; }
+h2 { font-size: 25px; letter-spacing: -.02em; margin: 44px 0 12px; padding-top: 6px; }
+h3 { font-size: 19px; margin: 30px 0 8px; }
+a { color: var(--accent); }
+p, li { color: var(--ink); }
+code { font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code); padding: 16px 18px; border-radius: 12px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 13px; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 14.5px; display: block; overflow-x: auto; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+blockquote { margin: 16px 0; padding: 10px 16px; background: var(--soft); border-radius: 10px; }
+.foot { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.menu { display: none; }
+@media (max-width: 860px) { .side { position: static; width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { margin-left: 0; padding: 28px 18px 64px; } h1 { font-size: 32px; } }
+</style></head><body>
+<aside class="side"><a class="brand" href="index.html"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--accent)"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>Hindsight</a>
+<nav><a href="index.html" class="">Overview</a><a href="getting-started.html" class="">Getting started</a><a href="features.html" class="">Features</a><a href="architecture.html" class="">Architecture</a><a href="internals.html" class="">Engineering deep dive</a><a href="model.html" class="">Model &amp; evaluation</a><a href="integrations.html" class="">Integrations</a><a href="cli.html" class="">CLI reference</a><a href="api.html" class="on">HTTP API</a><a href="configuration.html" class="">Configuration</a><a href="security.html" class="">Security &amp; privacy</a><a href="faq.html" class="">FAQ</a><a href="runs.html" class="">Training runs</a><a href="demo.html" class="">Demo script</a><div class="ext"><a href="https://github.com/Fender2003/BigBerlinHack">GitHub repository ↗</a></div></nav></aside>
+<main><article><h1 id="http-api-local-dashboard-server">HTTP API (local dashboard server)</h1>
+<p><code>hindsight serve</code> exposes a small JSON API on <strong>127.0.0.1:8765</strong>. It is for the dashboard and the VS Code extension;
+it is not meant to be exposed beyond the machine.</p>
+<p><strong>Guards on every request:</strong> the <code>Host</code> header must be <code>127.0.0.1</code>, <code>localhost</code> or <code>[::1]</code> (DNS-rebinding guard, else
+403); responses carry a strict Content-Security-Policy, <code>X-Frame-Options: DENY</code>, <code>X-Content-Type-Options: nosniff</code>,
+<code>Referrer-Policy: no-referrer</code>. POST requests must be same-origin and ≤ 2 MB. When the 2-step lock is on, every
+endpoint except the login ones needs the <code>hs_session</code> cookie (401 for <code>/api/*</code>, 302 to <code>/login</code> for pages).</p>
+<h2 id="get">GET</h2>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/</code></td>
+<td>the dashboard (per-request CSP nonce)</td>
+</tr>
+<tr>
+<td><code>/login</code></td>
+<td>the 2-step login page</td>
+</tr>
+<tr>
+<td><code>/api/reviews[?project=P]</code></td>
+<td>all reviews (latest per project-day)</td>
+</tr>
+<tr>
+<td><code>/api/summary</code></td>
+<td>per-project averages per area</td>
+</tr>
+<tr>
+<td><code>/api/today[?project=P]</code></td>
+<td>one project's latest review, its 14-day history, the chosen projects</td>
+</tr>
+<tr>
+<td><code>/api/sqleval</code></td>
+<td>SQL model evals (<code>runs/sql/</code>), distil judge, whether the model is running</td>
+</tr>
+<tr>
+<td><code>/api/model</code></td>
+<td>which local reviewer is running (read-only; switch in VS Code or with <code>hindsight model</code>)</td>
+</tr>
+<tr>
+<td><code>/api/settings</code></td>
+<td>chosen projects (<code>explicit</code>: set by the user)</td>
+</tr>
+<tr>
+<td><code>/api/runs</code></td>
+<td>evaluation runs from <code>runs/*.json</code> (raw model outputs stripped)</td>
+</tr>
+<tr>
+<td><code>/api/distil</code></td>
+<td>distil labs judge scores (<code>runs/distil.json</code>)</td>
+</tr>
+<tr>
+<td><code>/api/insights?projects=a,b</code></td>
+<td>ClickHouse Insights rows + the SQL of each card</td>
+</tr>
+<tr>
+<td><code>/api/digest?projects=a,b</code></td>
+<td>weekly report JSON + <code>markdown</code> + <code>script</code></td>
+</tr>
+<tr>
+<td><code>/api/rules?project=P</code></td>
+<td>suggested agent rules, project folder, test command</td>
+</tr>
+<tr>
+<td><code>/api/script?key=K</code></td>
+<td>a spoken version of one review</td>
+</tr>
+<tr>
+<td><code>/api/voice</code></td>
+<td><code>{"gradium": bool}</code></td>
+</tr>
+<tr>
+<td><code>/api/lock</code></td>
+<td><code>{"enabled": bool, "unlocked": bool}</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="post-json-body-same-origin">POST (JSON body, same-origin)</h2>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Body</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/api/ask</code></td>
+<td><code>{"question": "...", "projects": [...]}</code></td>
+<td><code>{"answer", "sql"?, "engine"?}</code></td>
+</tr>
+<tr>
+<td><code>/api/listen</code></td>
+<td>WAV audio (<code>Content-Type: audio/wav</code>)</td>
+<td><code>{"text"}</code> via Gradium STT</td>
+</tr>
+<tr>
+<td><code>/api/speak</code></td>
+<td><code>{"text"}</code> or <code>{"key"}</code></td>
+<td>WAV audio via Gradium TTS (503 without a key)</td>
+</tr>
+<tr>
+<td><code>/api/listen/start</code></td>
+<td>–</td>
+<td>opens a Gradium streaming transcription; returns <code>{sid}</code></td>
+</tr>
+<tr>
+<td><code>/api/listen/chunk?sid=</code></td>
+<td>raw 24 kHz 16-bit mono PCM (<code>application/octet-stream</code>, ≤ 192 KB)</td>
+<td>words recognised so far <code>{text}</code></td>
+</tr>
+<tr>
+<td><code>/api/listen/stop?sid=</code></td>
+<td>–</td>
+<td>ends the stream, returns the final <code>{text}</code> (sessions expire after 60 s)</td>
+</tr>
+<tr>
+<td><code>/api/settings</code></td>
+<td><code>{"projects": [...]}</code></td>
+<td>saved settings</td>
+</tr>
+<tr>
+<td><code>/api/rules/apply</code></td>
+<td><code>{"project", "file": "CLAUDE.md"\|"AGENTS.md", "rules": [suggested texts]}</code></td>
+<td><code>{"written": path}</code></td>
+</tr>
+<tr>
+<td><code>/api/login/password</code></td>
+<td><code>{"password"}</code></td>
+<td>sends the SMS code; sets <code>hs_pending</code></td>
+</tr>
+<tr>
+<td><code>/api/login/code</code></td>
+<td><code>{"code"}</code></td>
+<td>on success sets <code>hs_session</code> (12 h)</td>
+</tr>
+<tr>
+<td><code>/api/logout</code></td>
+<td><code>{}</code></td>
+<td>clears the session</td>
+</tr>
+</tbody>
+</table>
+<h2 id="review-object">Review object</h2>
+<pre><code class="language-json">{&quot;key&quot;: &quot;shop@2026-11-28&quot;, &quot;project&quot;: &quot;shop&quot;, &quot;day&quot;: &quot;2026-11-28&quot;, &quot;model&quot;: &quot;...&quot;, &quot;origin&quot;: &quot;local-model|teacher&quot;,
+ &quot;judgment&quot;: {&quot;summary&quot;: &quot;...&quot;, &quot;dimensions&quot;: {&quot;prompt_craft&quot;: {&quot;score&quot;: 4, &quot;reason&quot;: &quot;...&quot;, &quot;quote&quot;: &quot;...&quot;}, &quot;...&quot;: {}},
+              &quot;moments&quot;: [{&quot;kind&quot;: &quot;strength|risk&quot;, &quot;note&quot;: &quot;...&quot;, &quot;quote&quot;: &quot;...&quot;}]},
+ &quot;stats&quot;: {&quot;scored&quot;: 4, &quot;kept&quot;: 4, &quot;dropped_not_allowed&quot;: 0, &quot;dropped_bad_quote&quot;: 0},
+ &quot;findings&quot;: [&quot;[-] verification: last test run of the day failed&quot;, &quot;...&quot;],
+ &quot;day_stats&quot;: {&quot;chats&quot;: 2, &quot;turns&quot;: 14, &quot;lines_changed&quot;: 380, &quot;test_runs&quot;: 3, &quot;failed_commands&quot;: 2}}
+</code></pre>
+<h2 id="clickhouse-tables-hindsight-sql">ClickHouse tables (<code>hindsight sql</code>)</h2>
+<p><code>reviews(key, project, day Date, origin, model, day_score, prompt_craft, design, debugging, verification, security,
+turns, lines_changed, test_runs, failed_commands, summary)</code> ·
+<code>findings(key, project, day Date, positive UInt8, dimension, message, kind)</code></p>
+<div class="foot">Hindsight · Big Berlin Hack 2026 · distil labs <i>Going Offline</i> track · <a href="https://github.com/Fender2003/BigBerlinHack">source on GitHub</a></div>
+</article></main></body></html>

@@ -1,0 +1,244 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture · Hindsight docs</title><meta name="description" content="Hindsight: a private, offline coach for how you work with AI coding agents.">
+<style>
+:root { --bg: #fdfaf6; --panel: #fff; --soft: #f5efe8; --ink: #2d2a27; --muted: #7a726a; --line: #efe6dc;
+  --accent: #c8784a; --accent-soft: #fbeee4; --code: #f6f0e9; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #161719; --panel: #1c1d20; --soft: #1f2023; --ink: #e6e6e8;
+  --muted: #9c9ea5; --line: #2a2b2f; --accent: #d9a27c; --accent-soft: #2e2621; --code: #222326; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+.side { position: fixed; inset: 0 auto 0 0; width: 250px; padding: 22px 14px; border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; padding: 0 8px 18px; color: var(--ink); text-decoration: none; }
+.logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); display: grid; place-items: center; }
+.side nav a { display: block; padding: 7px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
+.side nav a:hover { background: var(--soft); color: var(--ink); }
+.side nav a.on { background: var(--accent-soft); color: var(--accent); }
+.side .ext { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+main { margin-left: 250px; padding: 48px 48px 96px; }
+article { max-width: 860px; margin: 0 auto; }
+h1 { font-size: 40px; letter-spacing: -.03em; line-height: 1.1; margin: 0 0 18px; }
+h2 { font-size: 25px; letter-spacing: -.02em; margin: 44px 0 12px; padding-top: 6px; }
+h3 { font-size: 19px; margin: 30px 0 8px; }
+a { color: var(--accent); }
+p, li { color: var(--ink); }
+code { font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code); padding: 16px 18px; border-radius: 12px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 13px; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 14.5px; display: block; overflow-x: auto; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+blockquote { margin: 16px 0; padding: 10px 16px; background: var(--soft); border-radius: 10px; }
+.foot { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.menu { display: none; }
+@media (max-width: 860px) { .side { position: static; width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { margin-left: 0; padding: 28px 18px 64px; } h1 { font-size: 32px; } }
+</style></head><body>
+<aside class="side"><a class="brand" href="index.html"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--accent)"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>Hindsight</a>
+<nav><a href="index.html" class="">Overview</a><a href="getting-started.html" class="">Getting started</a><a href="features.html" class="">Features</a><a href="architecture.html" class="on">Architecture</a><a href="internals.html" class="">Engineering deep dive</a><a href="model.html" class="">Model &amp; evaluation</a><a href="integrations.html" class="">Integrations</a><a href="cli.html" class="">CLI reference</a><a href="api.html" class="">HTTP API</a><a href="configuration.html" class="">Configuration</a><a href="security.html" class="">Security &amp; privacy</a><a href="faq.html" class="">FAQ</a><a href="runs.html" class="">Training runs</a><a href="demo.html" class="">Demo script</a><div class="ext"><a href="https://github.com/Fender2003/BigBerlinHack">GitHub repository ↗</a></div></nav></aside>
+<main><article><h1 id="architecture">Architecture</h1>
+<pre><code>            ┌──────────────────────────── on your Mac (works with Wi-Fi off) ─────────────────────────────────┐
+ Claude Code│ ~/.claude/projects/*.jsonl ┐                                                                     │
+ Codex      │ ~/.codex/sessions/**.jsonl ┴► ingest ► (project, day) ► rule findings ► packet ► reviewer model   │
+            │                                │                         + editor signals  ≤9k chars  4B or 2B  │
+            │                                │                                                   MLX :8080  │
+            │                                ▼                                     contract check ◄─┘          │
+            │                     VS Code live nudges                    review store (data/reviews.jsonl)   │
+            │                                                                       │                         │
+            │      ┌───────────────┬────────────────┬──────────────────┬────────────┴──────┐                 │
+            │      ▼               ▼                ▼                  ▼                   ▼                 │
+            │ VS Code panel   dashboard      ClickHouse (chDB) ◄── SQL model 0.8B     agent rules           │
+            │ (2B/4B toggle)  127.0.0.1:8765  Insights · Ask       MLX :8082           → CLAUDE.md          │
+            └──────────────────────┬───────────────────┬────────────────────────────────────────────────────┘
+                                   │ opt-in, redacted  │
+                     Gradium (voice, streamed)    Vonage (SMS login, once per 12 h)
+ build time only: Nebius (DeepSeek answer key) · distil labs (synthetic data + fine-tuning) · Hugging Face (base weights)
+</code></pre>
+<p>Three local processes: the <strong>reviewer</strong> (<code>mlx_lm.server</code>, fine-tuned Qwen3.5-4B or -2B, <code>127.0.0.1:8080</code>), the <strong>SQL
+model</strong> (fine-tuned Qwen3.5-0.8B, <code>127.0.0.1:8082</code>) and the <strong>dashboard server</strong> (<code>hindsight serve</code>,
+<code>127.0.0.1:8765</code>). The VS Code extension talks to the dashboard server or, if it is not running, to the CLI.
+Everything listens on 127.0.0.1 only. <code>scripts/watch_local.sh</code> shows the listeners and every model call live.</p>
+<p>The full engineering walkthrough (every rule, threshold, formula, file and request) is in
+<a href="internals.html">internals.md</a>.</p>
+<h2 id="components">Components</h2>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Module</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ingest</td>
+<td><code>hindsight/ingest/claude_code.py</code>, <code>codex.py</code>, <code>__init__.py</code></td>
+<td>parse each agent's JSONL log into chats → turns (prompt, agent reply, commands with exit codes, edits with added lines, tools, images); split by local day; project = working-folder name</td>
+</tr>
+<tr>
+<td>Rule findings</td>
+<td><code>hindsight/signals.py</code></td>
+<td>deterministic findings (+ good habit / − mistake) and which areas may be scored (<code>SCORE ONLY</code>)</td>
+</tr>
+<tr>
+<td>Editor signals</td>
+<td><code>hindsight/editor.py</code> + <code>vscode-extension/editor.js</code></td>
+<td>opt-in: files you opened, edited by hand, editor errors → extra findings</td>
+</tr>
+<tr>
+<td>Packet</td>
+<td><code>hindsight/packet.py</code>, <code>redact.py</code></td>
+<td>the reviewer's input: stats line, findings, top 12 turns, code excerpts; secrets, emails, home path masked; ≤ 9,000 chars</td>
+</tr>
+<tr>
+<td>Contract</td>
+<td><code>hindsight/schema.py</code></td>
+<td>the rubric (system prompt), JSON schema, <code>verify()</code> drops scores outside SCORE ONLY or without a verbatim quote</td>
+</tr>
+<tr>
+<td>Model clients</td>
+<td><code>hindsight/llm.py</code></td>
+<td>OpenAI-compatible client for the local reviewer and the build-time teachers</td>
+</tr>
+<tr>
+<td>Model switch</td>
+<td><code>hindsight/local_models.py</code></td>
+<td>2B / 4B profiles, which one is serving, restart on switch, starts the SQL model</td>
+</tr>
+<tr>
+<td>Store</td>
+<td><code>hindsight/store.py</code></td>
+<td><code>data/reviews.jsonl</code> (latest per key wins; records which model wrote it), settings, eval runs</td>
+</tr>
+<tr>
+<td>Server</td>
+<td><code>hindsight/server.py</code>, <code>web/</code></td>
+<td>stdlib HTTP server, JSON API, single-page dashboard, login</td>
+</tr>
+<tr>
+<td>Analytics</td>
+<td><code>hindsight/analytics.py</code></td>
+<td>chDB tables, Insights queries, read-only runner for model-written SQL</td>
+</tr>
+<tr>
+<td>Ask</td>
+<td><code>hindsight/nl2sql.py</code>, <code>history_qa.py</code>, <code>coach.py</code></td>
+<td>SQL model → guard → ClickHouse; fallback fixed queries; then rule-based coach</td>
+</tr>
+<tr>
+<td>Voice</td>
+<td><code>hindsight/voice.py</code></td>
+<td>Gradium TTS and streaming STT relayed by the server</td>
+</tr>
+<tr>
+<td>Login</td>
+<td><code>hindsight/auth.py</code></td>
+<td>password (scrypt) + Vonage Verify SMS code; sessions survive restarts</td>
+</tr>
+<tr>
+<td>Agent rules / weekly</td>
+<td><code>agent_rules.py</code>, <code>digest.py</code></td>
+<td>CLAUDE.md / AGENTS.md rules; weekly report (VS Code)</td>
+</tr>
+<tr>
+<td>Safe I/O</td>
+<td><code>safe_io.py</code></td>
+<td>every file read/write: resolved path inside allowed folders</td>
+</tr>
+<tr>
+<td>VS Code</td>
+<td><code>vscode-extension/</code></td>
+<td>panel with 2B/4B toggle, live coach (<code>live.js</code>), editor signals, weekly report view</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-evidence-packet">The evidence packet</h2>
+<pre><code>SCORE ONLY: prompt_craft, debugging, verification
+PROJECT: shop-api | DAY: 2026-11-28 | chats: 2 | turns: 14 | lines changed: 380 | test runs: 3 | failed commands: 2
+
+FINDINGS (measured, already final):
+- [-] verification: last test run of the day failed
+- [+] debugging: shared concrete error output with the agent (chat A T3)
+
+WORK:
+Chat A (claude, 9 turns):
+  [A3] DEV: &quot;login returns 500: KeyError 'email' in auth.py line 42&quot;
+    EDITS: auth.py +12/-3
+    RAN: pytest -q -&gt; FAILED | 1 failed, 11 passed
+    AGENT: &quot;The handler read request.json['email'] before validating ...&quot;
+ADDED CODE (excerpts):
+--- auth.py
+  ...
+</code></pre>
+<p>Turns are ranked by size of change, failures, tests, flagged findings and prompt length; the top 12 are shown.</p>
+<h2 id="model-output-and-the-contract">Model output and the contract</h2>
+<pre><code class="language-json">{&quot;summary&quot;: &quot;...&quot;, &quot;dimensions&quot;: {
+  &quot;prompt_craft&quot;: {&quot;score&quot;: 4, &quot;reason&quot;: &quot;Acceptance criteria: ...&quot;, &quot;quote&quot;: &quot;...&quot;},
+  &quot;design&quot;: {&quot;score&quot;: null, &quot;reason&quot;: &quot;&quot;, &quot;quote&quot;: &quot;&quot;}, &quot;...&quot;: &quot;...&quot;},
+ &quot;moments&quot;: [{&quot;kind&quot;: &quot;risk&quot;, &quot;note&quot;: &quot;...&quot;, &quot;quote&quot;: &quot;...&quot;}]}
+</code></pre>
+<p><code>verify()</code> keeps a score only if the area is in SCORE ONLY and the quote (≥ 12 characters, normalised for case,
+whitespace and quote marks) appears in the packet. Dropped scores are counted (<code>stats</code>) and reported.</p>
+<h2 id="ask-your-history">Ask your history</h2>
+<pre><code>question ─► SQL model (0.8B, :8082) ─► guard ─► ClickHouse, read-only ─► sentence + table + SQL
+                 │ off / refused / query error
+                 └─► fixed template query (history_qa.py) ─► else rule-based coach
+</code></pre>
+<p>The model gets the schema, the finding kinds and the date conventions as its instructions, plus today's date, your
+project names and the question. Its SQL only runs if <code>nl2sql.guard()</code> accepts it (one SELECT over <code>reviews</code> /
+<code>findings</code>; no writes, other tables, table functions or SETTINGS) and ClickHouse runs it with <code>readonly = 2</code>, 200 rows,
+5 s. Every step is logged to <code>logs/ask.jsonl</code>. Voice: the page streams 250 ms PCM chunks to the server, which relays
+them to Gradium's streaming speech-to-text and returns the words so far.</p>
+<h2 id="storage">Storage</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>data/reviews.jsonl</code></td>
+<td>reviews (key, project, day, model e.g. <code>hindsight-4b</code>, judgment, stats, findings, day_stats)</td>
+</tr>
+<tr>
+<td><code>data/labeled.jsonl</code></td>
+<td>answer-key labels for your own days (shown until the local model has reviewed them)</td>
+</tr>
+<tr>
+<td><code>data/hindsight.chdb/</code></td>
+<td>ClickHouse tables <code>reviews</code> and <code>findings</code>, mirrored from the store</td>
+</tr>
+<tr>
+<td><code>data/settings.json</code></td>
+<td>chosen projects, chosen reviewer (2b / 4b)</td>
+</tr>
+<tr>
+<td><code>data/auth.json</code></td>
+<td>2-step lock: scrypt password hash, phone, on/off (mode 600)</td>
+</tr>
+<tr>
+<td><code>data/sessions.json</code></td>
+<td>SHA-256 of live login tokens + expiry (mode 600)</td>
+</tr>
+<tr>
+<td><code>runs/*.json</code>, <code>runs/sql/*.json</code></td>
+<td>evaluation runs; <code>distil.json</code> files hold distil labs judge scores</td>
+</tr>
+<tr>
+<td><code>logs/ask.jsonl</code></td>
+<td>every Ask: question, model SQL, guard verdict, rows, error, seconds</td>
+</tr>
+<tr>
+<td><code>~/.hindsight/editor/</code></td>
+<td>opt-in editor signals</td>
+</tr>
+</tbody>
+</table>
+<p>Everything under <code>data/</code>, <code>runs/</code>, <code>models/</code> and <code>logs/</code> is git-ignored.</p>
+<h2 id="live-nudges">Live nudges</h2>
+<p><code>vscode-extension/live.js</code> tails the open folder's session logs every 2 s (only files that resolve inside
+<code>~/.claude/projects</code> or <code>~/.codex/sessions</code>, opened read-only with <code>O_NOFOLLOW</code>), replays existing content silently to
+build context, and runs the same rules incrementally per session. Heredoc bodies are ignored when checking commands.</p>
+<div class="foot">Hindsight · Big Berlin Hack 2026 · distil labs <i>Going Offline</i> track · <a href="https://github.com/Fender2003/BigBerlinHack">source on GitHub</a></div>
+</article></main></body></html>

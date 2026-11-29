@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security &amp; privacy · Hindsight docs</title><meta name="description" content="Hindsight: a private, offline coach for how you work with AI coding agents.">
+<style>
+:root { --bg: #fdfaf6; --panel: #fff; --soft: #f5efe8; --ink: #2d2a27; --muted: #7a726a; --line: #efe6dc;
+  --accent: #c8784a; --accent-soft: #fbeee4; --code: #f6f0e9; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #161719; --panel: #1c1d20; --soft: #1f2023; --ink: #e6e6e8;
+  --muted: #9c9ea5; --line: #2a2b2f; --accent: #d9a27c; --accent-soft: #2e2621; --code: #222326; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+.side { position: fixed; inset: 0 auto 0 0; width: 250px; padding: 22px 14px; border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; padding: 0 8px 18px; color: var(--ink); text-decoration: none; }
+.logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); display: grid; place-items: center; }
+.side nav a { display: block; padding: 7px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
+.side nav a:hover { background: var(--soft); color: var(--ink); }
+.side nav a.on { background: var(--accent-soft); color: var(--accent); }
+.side .ext { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+main { margin-left: 250px; padding: 48px 48px 96px; }
+article { max-width: 860px; margin: 0 auto; }
+h1 { font-size: 40px; letter-spacing: -.03em; line-height: 1.1; margin: 0 0 18px; }
+h2 { font-size: 25px; letter-spacing: -.02em; margin: 44px 0 12px; padding-top: 6px; }
+h3 { font-size: 19px; margin: 30px 0 8px; }
+a { color: var(--accent); }
+p, li { color: var(--ink); }
+code { font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code); padding: 16px 18px; border-radius: 12px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 13px; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 14.5px; display: block; overflow-x: auto; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+blockquote { margin: 16px 0; padding: 10px 16px; background: var(--soft); border-radius: 10px; }
+.foot { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.menu { display: none; }
+@media (max-width: 860px) { .side { position: static; width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { margin-left: 0; padding: 28px 18px 64px; } h1 { font-size: 32px; } }
+</style></head><body>
+<aside class="side"><a class="brand" href="index.html"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--accent)"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>Hindsight</a>
+<nav><a href="index.html" class="">Overview</a><a href="getting-started.html" class="">Getting started</a><a href="features.html" class="">Features</a><a href="architecture.html" class="">Architecture</a><a href="internals.html" class="">Engineering deep dive</a><a href="model.html" class="">Model &amp; evaluation</a><a href="integrations.html" class="">Integrations</a><a href="cli.html" class="">CLI reference</a><a href="api.html" class="">HTTP API</a><a href="configuration.html" class="">Configuration</a><a href="security.html" class="on">Security &amp; privacy</a><a href="faq.html" class="">FAQ</a><a href="runs.html" class="">Training runs</a><a href="demo.html" class="">Demo script</a><div class="ext"><a href="https://github.com/Fender2003/BigBerlinHack">GitHub repository ↗</a></div></nav></aside>
+<main><article><h1 id="security">Security</h1>
+<p>Hindsight reads private data (your AI coding sessions), so it is built to keep that data on your machine.</p>
+<h2 id="design">Design</h2>
+<ul>
+<li><strong>Local only.</strong> <code>hindsight serve</code> binds to <code>127.0.0.1</code>, refuses any other <code>Host</code> header (DNS-rebinding guard),
+  rejects non-GET methods except the same-origin voice endpoint, and sends a strict Content-Security-Policy
+  (per-request script nonce, <code>default-src 'none'</code>, <code>frame-ancestors 'none'</code>), <code>X-Content-Type-Options: nosniff</code>,
+  <code>X-Frame-Options: DENY</code> and <code>Referrer-Policy: no-referrer</code>.</li>
+<li><strong>Redaction before anything leaves the parser.</strong> API keys, tokens, JWTs, private keys, <code>*_API_KEY=</code> style
+  assignments, emails and your home path are masked (<code>hindsight/redact.py</code>) before a packet is built.</li>
+<li><strong>The model cannot invent evidence.</strong> Every score must carry a quote found verbatim in the packet, otherwise the
+  score is dropped (<code>hindsight/schema.py</code>).</li>
+<li><strong>No shell interpolation.</strong> Subprocesses (VS Code extension) use <code>execFile</code> with argument lists; the extension only
+  talks to <code>127.0.0.1</code> and its webview has a CSP with a per-render nonce.</li>
+<li><strong>Pinned supply chain.</strong> <code>requirements.txt</code> / <code>requirements-local.txt</code> pin every dependency; Hugging Face base models
+  are loaded at pinned commit SHAs (<code>scripts/merge_adapter.py</code>).</li>
+<li>
+<p><strong>Secrets stay out of git.</strong> <code>.env</code> and all generated data (<code>data/**</code>, <code>runs/</code>, <code>models/</code>) are git-ignored.</p>
+</li>
+<li>
+<p><strong>Optional 2-step login.</strong> <code>hindsight lock setup</code> puts the dashboard behind a password (scrypt) plus an SMS code from
+  Vonage Verify; sessions are random 256-bit tokens (only their SHA-256 is kept, in <code>data/sessions.json</code>, mode 600, so a restart keeps you logged in), <code>HttpOnly; SameSite=Strict</code>, 12 h.</p>
+</li>
+</ul>
+<h2 id="optional-online-features">Optional online features</h2>
+<p>Teacher labelling (Nebius), voice (Gradium) and the 2-step lock (Vonage) are opt-in, use keys from <code>.env</code>, and only ever receive redacted text.</p>
+<h2 id="checks-we-run">Checks we run</h2>
+<pre><code class="language-bash">uvx semgrep scan --config p/python --config p/javascript --config p/secrets --config p/security-audit --metrics=off .
+uvx bandit -r hindsight scripts
+uvx pip-audit -r requirements.txt -r requirements-local.txt
+</code></pre>
+<h2 id="reporting">Reporting</h2>
+<p>Open a private security advisory on the GitHub repository.</p>
+<div class="foot">Hindsight · Big Berlin Hack 2026 · distil labs <i>Going Offline</i> track · <a href="https://github.com/Fender2003/BigBerlinHack">source on GitHub</a></div>
+</article></main></body></html>
